@@ -57,7 +57,7 @@ if (!googleServicesFile.exists()) {
               "client_info": {
                 "mobilesdk_app_id": "1:1234567890:android:mockappiddrmohammed",
                 "android_client_info": {
-                  "package_name": "com.drmohammed.antiporn"
+                  "package_name": "com.salafikiller.guard"
                 }
               },
               "oauth_client": [],
