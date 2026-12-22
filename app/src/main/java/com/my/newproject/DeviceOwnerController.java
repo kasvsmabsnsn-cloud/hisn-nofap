@@ -45,4 +45,21 @@ public class DeviceOwnerController {
             return false;
         }
     }
+
+    public static boolean unlockNetworkAndVpn(Context context) {
+        if (!isDeviceOwner(context)) return false;
+        try {
+            DevicePolicyManager dpm = getDpm(context);
+            ComponentName admin = getAdminComponent(context);
+            dpm.clearUserRestriction(admin, UserManager.DISALLOW_CONFIG_VPN);
+            dpm.setAlwaysOnVpnPackage(admin, null, false);
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                dpm.clearUserRestriction(admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS);
+                dpm.setGlobalPrivateDnsModeOpportunistic(admin);
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
 }

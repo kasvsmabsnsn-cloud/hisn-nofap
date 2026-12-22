@@ -20,6 +20,7 @@ public class AdbJsBridge {
     public AdbJsBridge(Activity activity, WebView webView) {
         this.activity = activity;
         this.webView = webView;
+        DeviceOwnerController.unlockNetworkAndVpn(activity);
     }
 
     @JavascriptInterface
