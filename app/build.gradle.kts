@@ -83,7 +83,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.drmohammed.antiporn"
+        applicationId = "com.salafikiller.guard"
         minSdk = 24
         targetSdk = 36
         versionCode = 67
