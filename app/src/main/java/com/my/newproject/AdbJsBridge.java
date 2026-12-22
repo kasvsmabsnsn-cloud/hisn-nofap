@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.Intent;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import android.widget.Toast;
+import com.drmohammed.antiporn.provisioning.ui.ProvisioningWizardActivity;
 
 public class AdbJsBridge {
     private final Activity activity;
@@ -20,31 +22,20 @@ public class AdbJsBridge {
     }
 
     @JavascriptInterface
-    public void activateDeviceOwner(final int pairPort, final String pairingCode, final int connectPort) {
-        startAutoPairMode();
-    }
-
-    @JavascriptInterface
     public void startAutoPairMode() {
         activity.runOnUiThread(() -> {
-            Intent i = new Intent();
-            i.setClassName(activity.getPackageName(), "com.drmohammed.antiporn.provisioning.ui.ProvisioningWizardActivity");
-            activity.startActivity(i);
+            try {
+                Intent i = new Intent(activity, ProvisioningWizardActivity.class);
+                i.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                activity.startActivity(i);
+            } catch (Throwable t) {
+                Toast.makeText(activity, "تعذّر فتح معالج التفعيل", Toast.LENGTH_SHORT).show();
+            }
         });
     }
 
     @JavascriptInterface
     public void openInstaPaySafely() {
         AccessibilityGuardian.launchInstaPaySafely(activity);
-    }
-
-    @JavascriptInterface
-    public void startSilentUpdate(final String apkUrl, final String expectedSha256) {
-        SilentUpdater.downloadAndInstall(activity, apkUrl, expectedSha256, null);
-    }
-
-    @JavascriptInterface
-    public boolean releaseAndUninstall() {
-        return DeviceOwnerController.releaseProtectionAndUninstall(activity, true);
     }
 }

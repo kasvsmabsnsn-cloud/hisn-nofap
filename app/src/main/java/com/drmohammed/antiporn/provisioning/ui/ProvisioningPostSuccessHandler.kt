@@ -195,7 +195,7 @@ internal class ProvisioningPostSuccessHandler(
 
     fun navigateToMain(activity: AppCompatActivity) {
         if (activity.isFinishing || activity.isDestroyed) return
-        activity.startActivity(Intent(activity, MainActivity::class.java).apply {
+        activity.startActivity(Intent(activity, com.my.newproject.SalafiMainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         })
         activity.finish()

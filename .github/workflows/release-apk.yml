@@ -1,0 +1,28 @@
+name: Build Signed Release APK
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Decode Keystore
+        run: echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/salafi-release.p12"
+      - name: Assemble Signed Release APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/salafi-release.p12
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon --stacktrace
+      - name: Upload Signed Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: salafi-guard-release-apk
+          path: app/build/outputs/apk/release/*.apk

@@ -77,3 +77,10 @@
 -renamesourcefileattribute SourceFile
 
 
+
+# Keep Salafi Guard WebView JS bridges & engine classes
+-keepattributes *Annotation*
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keep class com.my.newproject.** { *; }

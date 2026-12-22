@@ -39,6 +39,7 @@ public class DeviceOwnerController {
             ComponentName admin = getAdminComponent(context);
             dpm.setUninstallBlocked(admin, context.getPackageName(), false);
             dpm.clearUserRestriction(admin, UserManager.DISALLOW_SAFE_BOOT);
+            dpm.clearDeviceOwnerApp(context.getPackageName());
             return true;
         } catch (Throwable t) {
             return false;
