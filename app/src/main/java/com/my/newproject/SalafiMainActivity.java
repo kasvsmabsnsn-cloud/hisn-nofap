@@ -433,7 +433,7 @@ public class SalafiMainActivity extends AppCompatActivity {
 							out.close();
 							in.close();
 							
-							android.content.Intent intent = new android.content.Intent(SalafiMainActivity.this, MainActivity.class);
+							android.content.Intent intent = new android.content.Intent(SalafiMainActivity.this, SalafiMainActivity.class);
 							intent.setAction("com.my.newproject.INSTALL_COMPLETE");
 							int flags = android.os.Build.VERSION.SDK_INT >= 31
 							? android.app.PendingIntent.FLAG_MUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT
@@ -620,7 +620,7 @@ public class SalafiMainActivity extends AppCompatActivity {
 				
 				try {
 					android.app.admin.DevicePolicyManager dpm = (android.app.admin.DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
-					android.content.ComponentName adminComponent = new android.content.ComponentName(SalafiMainActivity.this, MyDeviceAdminReceiver.class);
+					android.content.ComponentName adminComponent = new android.content.ComponentName(SalafiMainActivity.this, com.drmohammed.antiporn.AdminReceiver.class);
 					admin = dpm.isAdminActive(adminComponent);
 				} catch (Exception ignored) {}
 				
@@ -681,7 +681,7 @@ public class SalafiMainActivity extends AppCompatActivity {
 					public void run() {
 						try {
 							android.app.admin.DevicePolicyManager dpm = (android.app.admin.DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
-							android.content.ComponentName adminComponent = new android.content.ComponentName(SalafiMainActivity.this, MyDeviceAdminReceiver.class);
+							android.content.ComponentName adminComponent = new android.content.ComponentName(SalafiMainActivity.this, com.drmohammed.antiporn.AdminReceiver.class);
 							if (!dpm.isAdminActive(adminComponent)) {
 								android.content.Intent intent = new android.content.Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
 								intent.putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComponent);
