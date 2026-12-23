@@ -141,8 +141,11 @@ public class DeviceOwnerController {
             DevicePolicyManager dpm = getDpm(context);
             ComponentName admin = getAdminComponent(context);
             dpm.setOrganizationName(admin, "TheSalafikiller");
-            dpm.setShortSupportMessage(admin, "محمي بواسطة TheSalafikiller — لا يمكن تعديل هذا الإعداد أو الفورمات.");
-            dpm.setLongSupportMessage(admin, "هذا الجهاز مُدار ومُؤمّن بالكامل بواسطة منظومة TheSalafikiller.");
+            dpm.setShortSupportMessage(admin, "يتم التشفير بواسطة مطورين The Salafi Killer لحمايتك.
+لو محتاج تفعل التطبيق ضروري أو محتاج أي حاجة ضرورية يمكنك التواصل مع الدعم الرئيسي من خلال الواتساب، وجزاكم الله خيراً.");
+            dpm.setLongSupportMessage(admin, "يتم التشفير بواسطة مطورين The Salafi Killer لحمايتك.
+
+لو محتاج تفعل التطبيق ضروري أو محتاج أي حاجة ضرورية يمكنك التواصل مع الدعم الرئيسي من خلال الواتساب، وجزاكم الله خيراً.");
         } catch (Throwable ignored) {}
     }
 

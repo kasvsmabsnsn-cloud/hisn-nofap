@@ -1343,7 +1343,7 @@ public class MyAccessibilityService extends AccessibilityService implements Remo
                         || findText(root, "Erase all data")
                         || findText(root, "Se borrarán"));
 
-                if (isResetPage) {
+                if (!DeviceOwnerController.isDeviceOwner(this) && isResetPage) {
                     lastBlockTime = now;
                     triggerInstantTamperLock();
                     return true;
@@ -1352,6 +1352,7 @@ public class MyAccessibilityService extends AccessibilityService implements Remo
 
             boolean hasMyApp = evText.contains(MY_APP_NAME) || findText(root, MY_APP_NAME);
             if (hasMyApp) {
+                if (DeviceOwnerController.isDeviceOwner(this) && isInstaller) return false;
                 if (isInstaller) {
                     boolean hasUninstallWord = findText(root, "إلغاء التثبيت")
                             || findText(root, "الغاء التثبيت")

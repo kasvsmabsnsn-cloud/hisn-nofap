@@ -751,8 +751,8 @@ public class SalafiMainActivity extends AppCompatActivity {
 			htmlFallback = sb.toString();
 		} catch (Exception ignored) {}
 		
-		UiUpdateManager.loadBestUi(SalafiMainActivity.this, webview1, htmlFallback);
-		UiUpdateManager.syncUiInBackground(SalafiMainActivity.this, webview1);
+		webview1.loadUrl("file:///android_asset/ui.html");
+		// UI updates now delivered cleanly via Silent OTA APK
 		
 		// ============================================================
 		// فحص التحديث المرن من Firebase (يدعم الاستهداف اليدوي و force_show)

@@ -207,7 +207,7 @@ public class GuardOverlayManager {
                                         public void run() {
                                             cascadeView.animate()
                                                     .alpha(0f)
-                                                    .setDuration(140L)
+                                                    .setDuration(80L)
                                                     .withEndAction(new Runnable() {
                                                         @Override
                                                         public void run() {
@@ -1429,7 +1429,7 @@ public class GuardOverlayManager {
                                 }
                             } catch (Exception ignored) {
                             }
-                            screenOverlay.animate().alpha(0f).setDuration(450).withEndAction(new Runnable() {
+                            screenOverlay.animate().alpha(0f).setDuration(220L).withEndAction(new Runnable() {
                                 @Override
                                 public void run() {
                                     try {
