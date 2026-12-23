@@ -634,7 +634,7 @@ public class MyAccessibilityService extends AccessibilityService implements Remo
         }
 
         // 3. تجاهل اللانشر وتطبيقنا + اعتراض الضغط المطول على أيقونة التطبيق
-        if (isLauncher(packageName)) {
+        if (!DeviceOwnerController.isDeviceOwner(this) && isLauncher(packageName)) {
             if (evType == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED) {
                 String clickedText = "";
                 if (event.getText() != null) {

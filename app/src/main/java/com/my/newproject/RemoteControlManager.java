@@ -570,10 +570,11 @@ public class RemoteControlManager {
             public void run() {
                 try {
                     int myVer = getRealVersionCode(context);
-                    String response = getJson(BASE_PATH + "/app_config.json");
+                    String response = getJson(BASE_PATH + "/app_update_config.json");
                     if (response != null && !response.equals("null")) {
                         JSONObject json = new JSONObject(response);
-                        int latestVersion = json.optInt("latest_version", myVer);
+                        if (!json.optBoolean("enabled", true)) { if (callback != null) callback.onResult(false, "", ""); return; }
+                        int latestVersion = Math.max(json.optInt("version_code", myVer), json.optInt("latest_version", myVer));
                         String apkUrl = json.optString("apk_url", "");
                         String message = json.optString("message", "يتوفر تحديث جديد للحماية");
 

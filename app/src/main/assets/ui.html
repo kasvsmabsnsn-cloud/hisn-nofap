@@ -954,26 +954,44 @@ function getCachedRealAppIcon(pkg){
   return b64;
 }
 
+window._iconQueue = window._iconQueue || [];
+window._iconDraining = false;
+function drainIconQueue(){
+  if(window._iconDraining) return;
+  window._iconDraining = true;
+  (function step(){
+    var batch = 0;
+    while(window._iconQueue.length && batch < 4){
+      var job = window._iconQueue.shift();
+      var b64 = getCachedRealAppIcon(job.pkg);
+      if(b64 && job.wrap && job.wrap.isConnected){
+        job.wrap.className = "app-icon";
+        job.wrap.innerHTML = "";
+        var img = document.createElement("img");
+        img.alt = ""; img.src = b64;
+        img.style.width="100%"; img.style.height="100%"; img.style.objectFit="cover"; img.style.borderRadius="10px";
+        job.wrap.appendChild(img);
+      }
+      batch++;
+    }
+    if(window._iconQueue.length){
+      setTimeout(step, 25);
+    } else {
+      window._iconDraining = false;
+    }
+  })();
+}
+
 function makeAppIconEl(name,pkg){
   var wrap=document.createElement("div");
   var brand=findBrand(name,pkg);
   var rank=brand?0:1;
-  var realIcon=getCachedRealAppIcon(pkg);
-  if(realIcon){
-    wrap.className="app-icon";
-    var img=document.createElement("img");
-    img.alt="";img.loading="lazy";
-    img.style.width="100%";img.style.height="100%";img.style.objectFit="cover";img.style.borderRadius="10px";
-    img.src=realIcon;
-    img.onerror=function(){
-      wrap.className="app-icon is-letter";
-      wrap.innerHTML="<span class=\"app-letter\">"+esc((name.trim()[0]||"A").toUpperCase())+"</span>";
-    };
-    wrap.appendChild(img);
-    return {el:wrap,rank:rank};
-  }
   wrap.className="app-icon is-letter";
   wrap.innerHTML="<span class=\"app-letter\">"+esc((name.trim()[0]||"A").toUpperCase())+"</span>";
+  if(pkg){
+    window._iconQueue.push({pkg:pkg, wrap:wrap});
+    drainIconQueue();
+  }
   return {el:wrap,rank:rank};
 }
 
