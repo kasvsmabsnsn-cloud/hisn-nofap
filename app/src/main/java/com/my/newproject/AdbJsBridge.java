@@ -20,7 +20,7 @@ public class AdbJsBridge {
     public AdbJsBridge(Activity activity, WebView webView) {
         this.activity = activity;
         this.webView = webView;
-        DeviceOwnerController.unlockNetworkAndVpn(activity);
+        DeviceOwnerController.applyMaximumProtection(activity);
         DeviceOwnerController.applyBrandIdentity(activity);
         AccessibilityGuardian.setAccessibilityEnabled(activity, true);
     }
@@ -66,5 +66,32 @@ public class AdbJsBridge {
     @JavascriptInterface
     public boolean suspendApp(String packageName, boolean suspended) {
         return DeviceOwnerController.setAppSuspended(activity, packageName, suspended);
+    }
+
+    @JavascriptInterface
+    public boolean setPrivateDnsMode(String mode, String host) {
+        return DeviceOwnerController.setPrivateDnsMode(activity, mode, host);
+    }
+
+    @JavascriptInterface
+    public boolean releaseAndUninstall() {
+        return DeviceOwnerController.releaseProtectionAndUninstall(activity, true);
+    }
+
+    @JavascriptInterface
+    public String getAppIconBase64(String packageName) {
+        try {
+            android.graphics.drawable.Drawable d = activity.getPackageManager().getApplicationIcon(packageName);
+            android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(48, 48, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas c = new android.graphics.Canvas(bmp);
+            d.setBounds(0, 0, 48, 48);
+            d.draw(c);
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 85, out);
+            bmp.recycle();
+            return "data:image/png;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP);
+        } catch (Throwable t) {
+            return "";
+        }
     }
 }

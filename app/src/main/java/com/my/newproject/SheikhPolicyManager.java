@@ -113,6 +113,7 @@ public class SheikhPolicyManager {
     }
 
     public static boolean saveSelfAppRule(Context ctx, String pkg, boolean blocked, int limitMinutes, int cycleHours) {
+        DeviceOwnerController.setAppSuspended(ctx, pkg, blocked);
         if (ctx == null || pkg == null || pkg.isEmpty()) return false;
         if (isSelfSettingsLocked(ctx) || isAppLockedLocally(ctx, pkg)) {
             showPolicyToast(ctx, "هذا التطبيق مقفول حالياً، تواصل مع الدعم لتعديل الوقت");
