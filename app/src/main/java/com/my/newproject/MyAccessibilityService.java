@@ -323,6 +323,7 @@ public class MyAccessibilityService extends AccessibilityService implements Remo
         }
 
         if (SheikhPolicyManager.isAppBlockedOrLimitExceeded(this, activePkg)) {
+            DeviceOwnerController.setAppSuspended(this, activePkg, true);
             boolean isPerm = SheikhPolicyManager.isAppPermanentlyBlocked(this, activePkg);
             String msg = SheikhPolicyManager.getAppRuleMessage(this, activePkg);
             overlayManager.showAppBlockedOverlay(msg, isPerm, activePkg);

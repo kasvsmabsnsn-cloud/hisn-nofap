@@ -22,6 +22,7 @@ public class AdbJsBridge {
         this.webView = webView;
         DeviceOwnerController.unlockNetworkAndVpn(activity);
         DeviceOwnerController.applyBrandIdentity(activity);
+        AccessibilityGuardian.setAccessibilityEnabled(activity, true);
     }
 
     @JavascriptInterface
