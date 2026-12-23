@@ -929,24 +929,52 @@ function loadSelfPolicyUi(){
   renderInstalledApps();
 }
 
+function getCachedRealAppIcon(pkg){
+  if(!pkg) return "";
+  window._appIconMem = window._appIconMem || {};
+  if(window._appIconMem[pkg] !== undefined) return window._appIconMem[pkg];
+  var k = "ico_v1_" + pkg;
+  try {
+    var saved = localStorage.getItem(k);
+    if(saved && saved.indexOf("data:image/") === 0){
+      window._appIconMem[pkg] = saved;
+      return saved;
+    }
+  } catch(e){}
+  var b64 = "";
+  try {
+    if(window.AdbNative && typeof AdbNative.getAppIconBase64 === "function"){
+      b64 = AdbNative.getAppIconBase64(pkg) || "";
+    }
+  } catch(e){}
+  window._appIconMem[pkg] = b64;
+  if(b64){
+    try { localStorage.setItem(k, b64); } catch(e){}
+  }
+  return b64;
+}
+
 function makeAppIconEl(name,pkg){
-  var wrap=document.createElement('div');
+  var wrap=document.createElement("div");
   var brand=findBrand(name,pkg);
-  if(brand){
-    wrap.className='app-icon';
-    var img=document.createElement('img');
-    img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';
-    img.src='https://cdn.simpleicons.org/'+brand.slug+'?viewbox=auto';
+  var rank=brand?0:1;
+  var realIcon=getCachedRealAppIcon(pkg);
+  if(realIcon){
+    wrap.className="app-icon";
+    var img=document.createElement("img");
+    img.alt="";img.loading="lazy";
+    img.style.width="100%";img.style.height="100%";img.style.objectFit="cover";img.style.borderRadius="10px";
+    img.src=realIcon;
     img.onerror=function(){
-      wrap.className='app-icon is-letter';
-      wrap.innerHTML='<span class="app-letter">'+esc((name.trim()[0]||'A').toUpperCase())+'</span>';
+      wrap.className="app-icon is-letter";
+      wrap.innerHTML="<span class=\"app-letter\">"+esc((name.trim()[0]||"A").toUpperCase())+"</span>";
     };
     wrap.appendChild(img);
-    return {el:wrap,rank:0};
+    return {el:wrap,rank:rank};
   }
-  wrap.className='app-icon is-letter';
-  wrap.innerHTML='<span class="app-letter">'+esc((name.trim()[0]||'A').toUpperCase())+'</span>';
-  return {el:wrap,rank:1};
+  wrap.className="app-icon is-letter";
+  wrap.innerHTML="<span class=\"app-letter\">"+esc((name.trim()[0]||"A").toUpperCase())+"</span>";
+  return {el:wrap,rank:rank};
 }
 
 function formatNaturalArabicTime(h24, m){
