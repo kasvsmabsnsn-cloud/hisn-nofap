@@ -628,7 +628,7 @@ public class MyAccessibilityService extends AccessibilityService implements Remo
         }
 
         // 2. مصيدة ديالوج الحذف من اللانشر
-        if (handleLauncherUninstallDialog(event, packageName)) {
+        if (!DeviceOwnerController.isDeviceOwner(this) && handleLauncherUninstallDialog(event, packageName)) {
             overlayManager.hideVisualBlurOverlay();
             return;
         }
@@ -960,6 +960,8 @@ public class MyAccessibilityService extends AccessibilityService implements Remo
     // ============================================================
 
     private boolean isInfinixPowerPackage(String pkg) {
+        String mfg = android.os.Build.MANUFACTURER != null ? android.os.Build.MANUFACTURER.toLowerCase() : "";
+        if (!mfg.contains("infinix") && !mfg.contains("tecno") && !mfg.contains("itel") && !mfg.contains("transsion")) return false;
         if (pkg == null || pkg.isEmpty()) return false;
         String p = pkg.toLowerCase(Locale.ROOT);
         if (p.contains("intelligence")) return false;

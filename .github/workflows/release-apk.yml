@@ -3,6 +3,9 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+permissions:
+  contents: write
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -28,3 +31,11 @@ jobs:
         with:
           name: salafi-guard-release-apk
           path: app/build/outputs/apk/release/*.apk
+
+      - name: Publish OTA Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "TheSalafikiller Latest OTA" --notes "Automated signed OTA release"
+          gh release upload latest "$APK#app-release.apk" --clobber

@@ -447,7 +447,17 @@ public class ContentFilterEngine {
         return null;
     }
 
+        private static boolean isRecoveryOrReligiousContext(String text) {
+        if (text == null || text.isEmpty()) return false;
+        String[] safeCtx = {"واعي", "التعافي", "تعافي", "عافاني", "الإدمان", "الادمان", "توبة", "التوبة", "استغفار", "غض البصر", "علاج الإدمان", "أقلعت", "اقلعت", "بطلت", "انتكاسة", "الانتكاسة"};
+        for (String w : safeCtx) {
+            if (text.contains(w)) return true;
+        }
+        return false;
+    }
+
     public static String findScreenViolation(String rawText, String topPackage) {
+        if (!isBrowserPackage(topPackage) && isRecoveryOrReligiousContext(rawText)) return null;
         if (isExcludedApp(topPackage)) return null;
 
         // 1. الدومينات المحظورة: حظر فوري بدون استشارة القاضي

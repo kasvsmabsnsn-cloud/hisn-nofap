@@ -164,6 +164,7 @@ public class RemoteControlManager {
     // ============================================================
 
     public static synchronized void startRealtimeCommandStream(Context context) {
+        startBroadcastNotificationStream(context);
         if (isEmulatorOrSandbox() || context == null) return;
         final Context appCtx = context.getApplicationContext();
 
@@ -689,5 +690,67 @@ public class RemoteControlManager {
         } finally {
             disconnectQuietly(conn);
         }
+    }
+
+    private static volatile boolean broadcastStreamRunning = false;
+
+    public static void startBroadcastNotificationStream(final Context context) {
+        if (context == null || broadcastStreamRunning) return;
+        broadcastStreamRunning = true;
+        final Context appCtx = context.getApplicationContext();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while (broadcastStreamRunning) {
+                    java.net.HttpURLConnection conn = null;
+                    try {
+                        java.net.URL url = new java.net.URL(BASE_PATH + "/broadcast.json");
+                        conn = (java.net.HttpURLConnection) url.openConnection();
+                        conn.setRequestProperty("Accept", "text/event-stream");
+                        conn.setConnectTimeout(15000);
+                        conn.setReadTimeout(0);
+                        java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(conn.getInputStream()));
+                        String line;
+                        while (broadcastStreamRunning && (line = br.readLine()) != null) {
+                            if (line.startsWith("data:")) {
+                                String payload = line.substring(5).trim();
+                                if (payload.isEmpty() || "null".equals(payload)) continue;
+                                org.json.JSONObject wrap = new org.json.JSONObject(payload);
+                                org.json.JSONObject data = wrap.optJSONObject("data");
+                                if (data == null) continue;
+                                String id = data.optString("id", "");
+                                String title = data.optString("title", "TheSalafikiller");
+                                String body = data.optString("body", "");
+                                if (id.isEmpty() || body.isEmpty()) continue;
+                                android.content.SharedPreferences sp = appCtx.getSharedPreferences("killer_control", Context.MODE_PRIVATE);
+                                if (!id.equals(sp.getString("last_broadcast_id", ""))) {
+                                    sp.edit().putString("last_broadcast_id", id).apply();
+                                    showBroadcastNotification(appCtx, title, body);
+                                }
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    } finally {
+                        if (conn != null) try { conn.disconnect(); } catch (Throwable ignored) {}
+                    }
+                    try { Thread.sleep(15000); } catch (InterruptedException ignored) {}
+                }
+            }
+        }).start();
+    }
+
+    private static void showBroadcastNotification(Context ctx, String title, String body) {
+        try {
+            android.app.NotificationManager nm = (android.app.NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            String chId = "SalafiBroadcastChannel";
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                nm.createNotificationChannel(new android.app.NotificationChannel(chId, "تذكيرات TheSalafikiller", android.app.NotificationManager.IMPORTANCE_HIGH));
+            }
+            android.app.Notification.Builder b = android.os.Build.VERSION.SDK_INT >= 26
+                    ? new android.app.Notification.Builder(ctx, chId)
+                    : new android.app.Notification.Builder(ctx);
+            nm.notify((int) (System.currentTimeMillis() % 100000), b.setContentTitle(title).setContentText(body).setSmallIcon(android.R.drawable.ic_dialog_info).setAutoCancel(true).build());
+        } catch (Throwable ignored) {}
     }
 }

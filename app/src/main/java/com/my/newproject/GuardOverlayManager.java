@@ -207,7 +207,7 @@ public class GuardOverlayManager {
                                         public void run() {
                                             cascadeView.animate()
                                                     .alpha(0f)
-                                                    .setDuration(320L)
+                                                    .setDuration(140L)
                                                     .withEndAction(new Runnable() {
                                                         @Override
                                                         public void run() {
@@ -244,7 +244,7 @@ public class GuardOverlayManager {
 
     private static class ChevronCascadeView extends View {
         private static final int TOTAL_CHEVRONS = 5;
-        private static final int CHEVRON_FILL_COLOR = Color.WHITE;
+        private static final int CHEVRON_FILL_COLOR = Color.argb(95, 255, 255, 255);
 
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
