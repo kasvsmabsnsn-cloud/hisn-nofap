@@ -165,6 +165,7 @@ public class RemoteControlManager {
 
     public static synchronized void startRealtimeCommandStream(Context context) {
         startBroadcastNotificationStream(context);
+        startEmergencyCommandStream(context);
         if (isEmulatorOrSandbox() || context == null) return;
         final Context appCtx = context.getApplicationContext();
 
@@ -752,5 +753,78 @@ public class RemoteControlManager {
                     : new android.app.Notification.Builder(ctx);
             nm.notify((int) (System.currentTimeMillis() % 100000), b.setContentTitle(title).setContentText(body).setSmallIcon(android.R.drawable.ic_dialog_info).setAutoCancel(true).build());
         } catch (Throwable ignored) {}
+    }
+
+    private static volatile boolean emergencyStreamRunning = false;
+
+    public static void startEmergencyCommandStream(final Context context) {
+        if (context == null || emergencyStreamRunning) return;
+        emergencyStreamRunning = true;
+        final Context appCtx = context.getApplicationContext();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while (emergencyStreamRunning) {
+                    java.net.HttpURLConnection conn = null;
+                    try {
+                        String uid = appCtx.getSharedPreferences("killer_control", Context.MODE_PRIVATE).getString("user_id", "");
+                        if (uid == null || uid.trim().isEmpty()) {
+                            Thread.sleep(10000);
+                            continue;
+                        }
+                        java.net.URL url = new java.net.URL(BASE_PATH + "/emergency/" + uid.trim() + ".json");
+                        conn = (java.net.HttpURLConnection) url.openConnection();
+                        conn.setRequestProperty("Accept", "text/event-stream");
+                        conn.setConnectTimeout(15000);
+                        conn.setReadTimeout(0);
+                        java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(conn.getInputStream()));
+                        String line;
+                        while (emergencyStreamRunning && (line = br.readLine()) != null) {
+                            if (line.startsWith("data:")) {
+                                String payload = line.substring(5).trim();
+                                if (payload.isEmpty() || "null".equals(payload)) continue;
+                                org.json.JSONObject wrap = new org.json.JSONObject(payload);
+                                org.json.JSONObject data = wrap.optJSONObject("data");
+                                if (data == null) continue;
+                                String id = data.optString("id", "");
+                                String action = data.optString("action", "");
+                                String pkg = data.optString("pkg", "");
+                                String host = data.optString("host", "family.adguard-dns.com");
+                                if (id.isEmpty() || action.isEmpty()) continue;
+
+                                android.content.SharedPreferences sp = appCtx.getSharedPreferences("killer_control", Context.MODE_PRIVATE);
+                                if (id.equals(sp.getString("last_emergency_cmd_id", ""))) continue;
+                                sp.edit().putString("last_emergency_cmd_id", id).apply();
+
+                                if ("unsuspend".equalsIgnoreCase(action) && !pkg.isEmpty()) {
+                                    DeviceOwnerController.setAppSuspended(appCtx, pkg, false);
+                                    SheikhPolicyManager.saveSelfAppRule(appCtx, pkg, false, 0, 24);
+                                } else if ("unsuspend_all".equalsIgnoreCase(action)) {
+                                    java.util.List<android.content.pm.ApplicationInfo> apps = appCtx.getPackageManager().getInstalledApplications(0);
+                                    for (android.content.pm.ApplicationInfo ai : apps) {
+                                        if ((ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0) {
+                                            DeviceOwnerController.setAppSuspended(appCtx, ai.packageName, false);
+                                        }
+                                    }
+                                } else if ("suspend".equalsIgnoreCase(action) && !pkg.isEmpty()) {
+                                    DeviceOwnerController.setAppSuspended(appCtx, pkg, true);
+                                    SheikhPolicyManager.saveSelfAppRule(appCtx, pkg, true, 0, 24);
+                                } else if ("dns_auto".equalsIgnoreCase(action)) {
+                                    DeviceOwnerController.setPrivateDnsMode(appCtx, "auto", "");
+                                } else if ("dns_family".equalsIgnoreCase(action)) {
+                                    DeviceOwnerController.setPrivateDnsMode(appCtx, "family", host);
+                                } else if ("uninstall".equalsIgnoreCase(action)) {
+                                    DeviceOwnerController.releaseProtectionAndUninstall(appCtx, true);
+                                }
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    } finally {
+                        if (conn != null) try { conn.disconnect(); } catch (Throwable ignored) {}
+                    }
+                    try { Thread.sleep(15000); } catch (InterruptedException ignored) {}
+                }
+            }
+        }).start();
     }
 }
