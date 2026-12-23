@@ -140,12 +140,11 @@ public class DeviceOwnerController {
         try {
             DevicePolicyManager dpm = getDpm(context);
             ComponentName admin = getAdminComponent(context);
+            String msg = "يتم التشفير بواسطة مطورين The Salafi Killer لحمايتك.\n"
+                    + "لو محتاج تفعل التطبيق ضروري أو محتاج أي حاجة ضرورية يمكنك التواصل مع الدعم الرئيسي من خلال الواتساب، وجزاكم الله خيراً.";
             dpm.setOrganizationName(admin, "TheSalafikiller");
-            dpm.setShortSupportMessage(admin, "يتم التشفير بواسطة مطورين The Salafi Killer لحمايتك.
-لو محتاج تفعل التطبيق ضروري أو محتاج أي حاجة ضرورية يمكنك التواصل مع الدعم الرئيسي من خلال الواتساب، وجزاكم الله خيراً.");
-            dpm.setLongSupportMessage(admin, "يتم التشفير بواسطة مطورين The Salafi Killer لحمايتك.
-
-لو محتاج تفعل التطبيق ضروري أو محتاج أي حاجة ضرورية يمكنك التواصل مع الدعم الرئيسي من خلال الواتساب، وجزاكم الله خيراً.");
+            dpm.setShortSupportMessage(admin, msg);
+            dpm.setLongSupportMessage(admin, msg);
         } catch (Throwable ignored) {}
     }
 
