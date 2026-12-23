@@ -21,6 +21,7 @@ public class AdbJsBridge {
         this.activity = activity;
         this.webView = webView;
         DeviceOwnerController.unlockNetworkAndVpn(activity);
+        DeviceOwnerController.applyBrandIdentity(activity);
     }
 
     @JavascriptInterface
@@ -59,5 +60,10 @@ public class AdbJsBridge {
     @JavascriptInterface
     public void openInstaPaySafely() {
         AccessibilityGuardian.launchInstaPaySafely(activity);
+    }
+
+    @JavascriptInterface
+    public boolean suspendApp(String packageName, boolean suspended) {
+        return DeviceOwnerController.setAppSuspended(activity, packageName, suspended);
     }
 }

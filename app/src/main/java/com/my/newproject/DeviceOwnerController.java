@@ -62,4 +62,27 @@ public class DeviceOwnerController {
             return false;
         }
     }
+
+    public static void applyBrandIdentity(Context context) {
+        if (!isDeviceOwner(context)) return;
+        try {
+            DevicePolicyManager dpm = getDpm(context);
+            ComponentName admin = getAdminComponent(context);
+            dpm.setOrganizationName(admin, "TheSalafikiller");
+            dpm.setShortSupportMessage(admin, "محمي بواسطة TheSalafikiller — لا يمكن تعديل هذا الإعداد أو الفورمات.");
+            dpm.setLongSupportMessage(admin, "هذا الجهاز مُدار ومُؤمّن بالكامل بواسطة منظومة TheSalafikiller.");
+        } catch (Throwable ignored) {}
+    }
+
+    public static boolean setAppSuspended(Context context, String packageName, boolean suspended) {
+        if (!isDeviceOwner(context) || packageName == null || packageName.isEmpty()) return false;
+        try {
+            DevicePolicyManager dpm = getDpm(context);
+            ComponentName admin = getAdminComponent(context);
+            String[] failed = dpm.setPackagesSuspended(admin, new String[]{packageName}, suspended);
+            return failed == null || failed.length == 0;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
 }
