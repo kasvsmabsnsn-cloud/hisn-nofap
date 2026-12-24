@@ -82,7 +82,7 @@ public class AdbJsBridge {
     public String getAppIconBase64(String pkg) {
         if (pkg == null || pkg.trim().isEmpty()) return "";
         try {
-            android.content.pm.PackageManager pm = context.getPackageManager();
+            android.content.pm.PackageManager pm = activity.getPackageManager();
             android.graphics.drawable.Drawable d = pm.getApplicationIcon(pkg.trim());
             android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888);
             android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
