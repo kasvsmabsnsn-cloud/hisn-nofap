@@ -954,7 +954,7 @@ window._iconDraining = false;
 function drainIconQueue(){
   if(window._iconDraining) return;
   window._iconDraining = true;
-  (function step(){
+  function step(){
     var batch = 0;
     while(window._iconQueue.length && batch < 4){
       var job = window._iconQueue.shift();
@@ -974,7 +974,8 @@ function drainIconQueue(){
     } else {
       window._iconDraining = false;
     }
-  })();
+  }
+  setTimeout(step, 40);
 }
 
 function makeAppIconEl(name,pkg){
