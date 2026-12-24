@@ -78,19 +78,21 @@ public class AdbJsBridge {
         return DeviceOwnerController.releaseProtectionAndUninstall(activity, true);
     }
 
-    @JavascriptInterface
-    public String getAppIconBase64(String packageName) {
+        @android.webkit.JavascriptInterface
+    public String getAppIconBase64(String pkg) {
+        if (pkg == null || pkg.trim().isEmpty()) return "";
         try {
-            android.graphics.drawable.Drawable d = activity.getPackageManager().getApplicationIcon(packageName);
-            android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(48, 48, android.graphics.Bitmap.Config.ARGB_8888);
-            android.graphics.Canvas c = new android.graphics.Canvas(bmp);
-            d.setBounds(0, 0, 48, 48);
-            d.draw(c);
-            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-            bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 85, out);
+            android.content.pm.PackageManager pm = context.getPackageManager();
+            android.graphics.drawable.Drawable d = pm.getApplicationIcon(pkg.trim());
+            android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
+            d.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
+            d.draw(canvas);
+            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+            bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 85, baos);
             bmp.recycle();
-            return "data:image/png;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP);
-        } catch (Throwable t) {
+            return "data:image/png;base64," + android.util.Base64.encodeToString(baos.toByteArray(), android.util.Base64.NO_WRAP);
+        } catch (Throwable ignored) {
             return "";
         }
     }

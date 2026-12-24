@@ -86,8 +86,8 @@ android {
         applicationId = "com.salafikiller.guard"
         minSdk = 24
         targetSdk = 36
-        versionCode = 74
-        versionName = "2.2.4-TheSalafikiller"
+        versionCode = 75
+        versionName = "2.2.5-TheSalafikiller"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resourceConfigurations += listOf("ar", "en")

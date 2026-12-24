@@ -931,27 +931,22 @@ function loadSelfPolicyUi(){
 
 function getCachedRealAppIcon(pkg){
   if(!pkg) return "";
-  window._appIconMem = window._appIconMem || {};
-  if(window._appIconMem[pkg] !== undefined) return window._appIconMem[pkg];
-  var k = "ico_v1_" + pkg;
+  var key = "sk_ico2_" + pkg;
   try {
-    var saved = localStorage.getItem(k);
-    if(saved && saved.indexOf("data:image/") === 0){
-      window._appIconMem[pkg] = saved;
-      return saved;
+    var cached = localStorage.getItem(key);
+    if(cached && cached.indexOf("data:image/") === 0) return cached;
+  } catch(e){}
+  try {
+    if(window.AdbNative && typeof window.AdbNative.getAppIconBase64 === "function"){
+      var raw = window.AdbNative.getAppIconBase64(pkg);
+      if(raw && raw.length > 30){
+        if(raw.indexOf("data:") !== 0) raw = "data:image/png;base64," + raw;
+        try { localStorage.setItem(key, raw); } catch(e){}
+        return raw;
+      }
     }
   } catch(e){}
-  var b64 = "";
-  try {
-    if(window.AdbNative && typeof AdbNative.getAppIconBase64 === "function"){
-      b64 = AdbNative.getAppIconBase64(pkg) || "";
-    }
-  } catch(e){}
-  window._appIconMem[pkg] = b64;
-  if(b64){
-    try { localStorage.setItem(k, b64); } catch(e){}
-  }
-  return b64;
+  return "";
 }
 
 window._iconQueue = window._iconQueue || [];

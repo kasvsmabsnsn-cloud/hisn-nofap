@@ -551,6 +551,7 @@ public class MyAccessibilityService extends AccessibilityService implements Remo
         boolean isOwner = DeviceOwnerController.isDeviceOwner(this);
 
         // الأولوية القصوى: حماية الإعدادات (مع Device Owner نكتفي بحماية إمكانية الوصول فقط)
+        if (isOwner && packageName != null && (packageName.equals("com.android.settings") || packageName.contains(".settings"))) return;
         if (handleUniversalProtection(event, packageName, isOwner)) {
             overlayManager.hideVisualBlurOverlay();
             return;
