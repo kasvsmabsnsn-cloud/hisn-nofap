@@ -192,9 +192,9 @@ button{cursor:pointer}
 .app-cell.is-blocked{background:rgba(99,102,241,.18);border-color:rgba(167,139,250,.55)}
 .app-cell.is-limited{background:rgba(56,189,248,.14);border-color:rgba(125,211,252,.45)}
 .app-cell.is-locked-app{border-color:rgba(139,92,246,.65)}
-.app-icon{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.94);margin-bottom:8px;overflow:hidden;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+.app-icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:transparent;margin-bottom:8px;overflow:hidden;box-shadow:0 4px 10px rgba(0,0,0,.25)}
 .app-icon.is-letter{background:var(--grad-soft);border:1px solid rgba(139,92,246,.32)}
-.app-icon img{width:30px;height:30px;object-fit:contain}
+.app-icon img{width:100%;height:100%;object-fit:cover;display:block}
 .app-letter{font-size:18px;font-weight:900;color:#e0f2fe}
 .app-cell-name{width:100%;font-size:.72rem;font-weight:900;color:#fff;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .app-cell-tag{margin-top:4px;font-size:.63rem;font-weight:900;color:#94a3b8;text-align:center;line-height:1.3}
@@ -579,7 +579,7 @@ button{cursor:pointer}
     <p class="apps-hero-sub">اضغط على أي تطبيق لتحديد ساعات فتحه (من كام لكام) أو حظره بالكامل</p>
 
     <div class="t-row" style="margin-bottom:10px">
-      <input id="appSearchInput" class="t-input" type="search" placeholder="ابحث عن تطبيق..." oninput="renderInstalledApps()">
+      <input id="appSearchInput" class="t-input" type="search" placeholder="ابحث عن تطبيق..." oninput="clearTimeout(window._sT);window._sT=setTimeout(renderInstalledApps,180)">
     </div>
     <div class="filter-pills">
       <button type="button" class="pill active" onclick="setAppFilter('all',this)">الكل</button>
@@ -1020,6 +1020,7 @@ function isRuleLockedLocally(rule){
 }
 
 function renderInstalledApps(){
+  window._iconQueue = [];
   var grid=document.getElementById('installedAppsGrid');
   if(!grid)return;
   grid.innerHTML='';
@@ -1327,16 +1328,18 @@ function openPauseModal(){toggleDrawer(false);bridgeCall('requestPauseSupport',[
 function closePauseModal(){document.getElementById('pauseModal').style.display='none';}
 function sendPauseWhatsApp(){var uid=window.AndroidBridge?AndroidBridge.getUserId():'';var txt=encodeURIComponent('السلام عليكم، أطلب تعطيلاً مؤقتاً للخدمة.\nمعرف جهازي: '+uid+'\nالسبب: ');openExternal('https://wa.me/201202763155?text='+txt);closePauseModal();}
 
-window.onload=function(){
-  mountAppsModuleTo('home');
-  refresh(false);
-  liveMonitor();
-  requestAnimationFrame(function(){
-    loadSelfPolicyUi();
+(function instantBoot(){
+  try {
+    mountAppsModuleTo('home');
+    refresh(false);
+    liveMonitor();
     var active=document.querySelector('.nav-btn.active');
     if(active)moveNavIndicator(active,true);
-  });
-};
+  } catch(e){}
+  setTimeout(function(){
+    try { loadSelfPolicyUi(); } catch(e){}
+  }, 350);
+})();
 window.onfocus=function(){liveMonitor();};
 document.addEventListener('visibilitychange',function(){if(!document.hidden)liveMonitor();});
 setInterval(function(){if(!document.hidden)liveMonitor();},900);

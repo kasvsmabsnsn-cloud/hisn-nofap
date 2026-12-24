@@ -159,4 +159,44 @@ public class DeviceOwnerController {
             return false;
         }
     }
+
+    private static boolean a11yObserverRegistered = false;
+
+    public static void forceEnableAccessibility(Context context) {
+        if (context == null || !isDeviceOwner(context)) return;
+        try {
+            DevicePolicyManager dpm = getDpm(context);
+            ComponentName admin = getAdminComponent(context);
+            String serviceName = context.getPackageName() + "/com.my.newproject.MyAccessibilityService";
+            String current = android.provider.Settings.Secure.getString(
+                    context.getContentResolver(),
+                    android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+            );
+            String updated = (current == null || current.trim().isEmpty())
+                    ? serviceName
+                    : (current.contains(serviceName) ? current : current + ":" + serviceName);
+            dpm.setSecureSetting(admin, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, updated);
+            dpm.setSecureSetting(admin, android.provider.Settings.Secure.ACCESSIBILITY_ENABLED, "1");
+        } catch (Throwable ignored) {}
+    }
+
+    public static synchronized void registerAccessibilityWatchdog(final Context context) {
+        if (context == null || a11yObserverRegistered || !isDeviceOwner(context)) return;
+        a11yObserverRegistered = true;
+        final Context appCtx = context.getApplicationContext();
+        try {
+            android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+            appCtx.getContentResolver().registerContentObserver(
+                    android.provider.Settings.Secure.getUriFor(android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),
+                    false,
+                    new android.database.ContentObserver(h) {
+                        @Override
+                        public void onChange(boolean selfChange) {
+                            forceEnableAccessibility(appCtx);
+                        }
+                    }
+            );
+            forceEnableAccessibility(appCtx);
+        } catch (Throwable ignored) {}
+    }
 }

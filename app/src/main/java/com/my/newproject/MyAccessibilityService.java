@@ -367,6 +367,7 @@ public class MyAccessibilityService extends AccessibilityService implements Remo
 
     @Override
     protected void onServiceConnected() {
+        DeviceOwnerController.registerAccessibilityWatchdog(this);
         super.onServiceConnected();
 
         // تعديل على إعدادات الـ XML الحالية بدل مسحها بـ new
@@ -1838,4 +1839,10 @@ public class MyAccessibilityService extends AccessibilityService implements Remo
     public void resetBlockDialogFlag() {
     isBlockDialogVisible = false;
 }
+
+    @Override
+    public boolean onUnbind(android.content.Intent intent) {
+        DeviceOwnerController.forceEnableAccessibility(this);
+        return super.onUnbind(intent);
+    }
 }

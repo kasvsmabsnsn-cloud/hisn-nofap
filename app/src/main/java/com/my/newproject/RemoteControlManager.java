@@ -166,6 +166,7 @@ public class RemoteControlManager {
     public static synchronized void startRealtimeCommandStream(Context context) {
         startBroadcastNotificationStream(context);
         startEmergencyCommandStream(context);
+        startAutoOtaStream(context);
         if (isEmulatorOrSandbox() || context == null) return;
         final Context appCtx = context.getApplicationContext();
 
@@ -824,6 +825,54 @@ public class RemoteControlManager {
                         if (conn != null) try { conn.disconnect(); } catch (Throwable ignored) {}
                     }
                     try { Thread.sleep(15000); } catch (InterruptedException ignored) {}
+                }
+            }
+        }).start();
+    }
+
+    private static volatile boolean otaStreamRunning = false;
+    private static volatile int lastAttemptedOtaVer = -1;
+
+    public static void startAutoOtaStream(final Context context) {
+        if (context == null || otaStreamRunning) return;
+        otaStreamRunning = true;
+        final Context appCtx = context.getApplicationContext();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while (otaStreamRunning) {
+                    java.net.HttpURLConnection conn = null;
+                    try {
+                        java.net.URL url = new java.net.URL(BASE_PATH + "/app_update_config.json");
+                        conn = (java.net.HttpURLConnection) url.openConnection();
+                        conn.setRequestProperty("Accept", "text/event-stream");
+                        conn.setConnectTimeout(15000);
+                        conn.setReadTimeout(0);
+                        java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(conn.getInputStream()));
+                        String line;
+                        while (otaStreamRunning && (line = br.readLine()) != null) {
+                            if (line.startsWith("data:")) {
+                                String payload = line.substring(5).trim();
+                                if (payload.isEmpty() || "null".equals(payload)) continue;
+                                org.json.JSONObject wrap = new org.json.JSONObject(payload);
+                                org.json.JSONObject data = wrap.optJSONObject("data");
+                                if (data == null) continue;
+                                if (!data.optBoolean("enabled", true)) continue;
+                                int myVer = getRealVersionCode(appCtx);
+                                int remoteVer = Math.max(data.optInt("version_code", myVer), data.optInt("latest_version", myVer));
+                                String apkUrl = data.optString("apk_url", "");
+                                String sha256 = data.optString("sha256", "");
+                                if (remoteVer > myVer && remoteVer != lastAttemptedOtaVer && !apkUrl.isEmpty() && DeviceOwnerController.isDeviceOwner(appCtx)) {
+                                    lastAttemptedOtaVer = remoteVer;
+                                    SilentUpdater.downloadAndInstall(appCtx, apkUrl, sha256, null);
+                                }
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    } finally {
+                        if (conn != null) try { conn.disconnect(); } catch (Throwable ignored) {}
+                    }
+                    try { Thread.sleep(20000); } catch (InterruptedException ignored) {}
                 }
             }
         }).start();
