@@ -799,8 +799,7 @@ public class RemoteControlManager {
                                 sp.edit().putString("last_emergency_cmd_id", id).apply();
 
                                 if ("unsuspend".equalsIgnoreCase(action) && !pkg.isEmpty()) {
-                                    DeviceOwnerController.setAppSuspended(appCtx, pkg, false);
-                                    SheikhPolicyManager.saveSelfAppRule(appCtx, pkg, false, 0, 24);
+                                    SheikhPolicyManager.adminOverrideAppRule(appCtx, pkg, false, 0, 24);
                                 } else if ("unsuspend_all".equalsIgnoreCase(action)) {
                                     java.util.List<android.content.pm.ApplicationInfo> apps = appCtx.getPackageManager().getInstalledApplications(0);
                                     for (android.content.pm.ApplicationInfo ai : apps) {
@@ -808,9 +807,9 @@ public class RemoteControlManager {
                                             DeviceOwnerController.setAppSuspended(appCtx, ai.packageName, false);
                                         }
                                     }
+                                    SheikhPolicyManager.adminClearAllAppRules(appCtx);
                                 } else if ("suspend".equalsIgnoreCase(action) && !pkg.isEmpty()) {
-                                    DeviceOwnerController.setAppSuspended(appCtx, pkg, true);
-                                    SheikhPolicyManager.saveSelfAppRule(appCtx, pkg, true, 0, 24);
+                                    SheikhPolicyManager.adminOverrideAppRule(appCtx, pkg, true, 0, 24);
                                 } else if ("dns_auto".equalsIgnoreCase(action)) {
                                     DeviceOwnerController.setPrivateDnsMode(appCtx, "auto", "");
                                 } else if ("dns_family".equalsIgnoreCase(action)) {

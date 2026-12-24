@@ -143,6 +143,45 @@ public class SheikhPolicyManager {
         }
     }
 
+    /** تعديل أو فك حظر تطبيق بصلاحية الأدمن (يتخطى القفل المحلي لمدة سنة) */
+    public static boolean adminOverrideAppRule(Context ctx, String pkg, boolean blocked, int limitMinutes, int cycleHours) {
+        if (ctx == null || pkg == null || pkg.isEmpty()) return false;
+        DeviceOwnerController.setAppSuspended(ctx, pkg, blocked);
+        try {
+            SharedPreferences prefs = ctx.getApplicationContext()
+                    .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            JSONObject appsObj = getAppsJsonObject(prefs);
+            String enc = encodePkg(pkg);
+
+            if (!blocked && limitMinutes <= 0) {
+                appsObj.remove(enc);
+            } else {
+                JSONObject rule = new JSONObject();
+                rule.put("blocked", blocked);
+                rule.put("exempt", false);
+                rule.put("limit_minutes", Math.max(0, limitMinutes));
+                rule.put("cycle_hours", Math.max(1, cycleHours));
+                appsObj.put(enc, rule);
+            }
+            prefs.edit().putString(KEY_APPS_JSON, appsObj.toString()).commit();
+            if (listener != null) listener.onPolicyUpdated();
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    /** مسح جميع قواعد حظر التطبيقات المحلية بصلاحية الأدمن */
+    public static void adminClearAllAppRules(Context ctx) {
+        if (ctx == null) return;
+        try {
+            SharedPreferences prefs = ctx.getApplicationContext()
+                    .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            prefs.edit().putString(KEY_APPS_JSON, "{}").commit();
+            if (listener != null) listener.onPolicyUpdated();
+        } catch (Exception ignored) {}
+    }
+
     /** هل التطبيق ده مقفول محلياً (ممنوع تعديله أو فكه إلا من الدعم)؟ */
     public static boolean isAppLockedLocally(Context ctx, String pkg) {
         if (ctx == null || pkg == null || pkg.isEmpty()) return false;
