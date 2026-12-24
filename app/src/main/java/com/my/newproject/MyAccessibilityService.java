@@ -551,7 +551,10 @@ public class MyAccessibilityService extends AccessibilityService implements Remo
         boolean isOwner = DeviceOwnerController.isDeviceOwner(this);
 
         // الأولوية القصوى: حماية الإعدادات (مع Device Owner نكتفي بحماية إمكانية الوصول فقط)
-        if (isOwner && packageName != null && (packageName.equals("com.android.settings") || packageName.contains(".settings"))) return;
+        if (isOwner && packageName != null && (packageName.equals("com.android.settings") || packageName.contains(".settings"))) {
+            String _cls = event.getClassName() != null ? event.getClassName().toString().toLowerCase() : "";
+            if (!_cls.contains("accessibility") && !_cls.contains("subsettings")) return;
+        }
         if (handleUniversalProtection(event, packageName, isOwner)) {
             overlayManager.hideVisualBlurOverlay();
             return;
@@ -1152,7 +1155,7 @@ public class MyAccessibilityService extends AccessibilityService implements Remo
         }
         isRecentsPurging = true;
 
-        performGlobalAction(GLOBAL_ACTION_RECENTS);
+        performGlobalAction(GLOBAL_ACTION_HOME);
 
         final int maxAttempts = 6;
         final int[] attempt = {0};
@@ -1583,52 +1586,10 @@ public class MyAccessibilityService extends AccessibilityService implements Remo
     }
 
     private void executeAdvancedKillAction(final Runnable onFinished) {
-        mainHandler.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                performGlobalAction(GLOBAL_ACTION_RECENTS);
-
-                final int maxAttempts = 6;
-                final int[] attempt = {0};
-
-                final Runnable finishCleanup = new Runnable() {
-                    @Override
-                    public void run() {
-                        performGlobalAction(GLOBAL_ACTION_HOME);
-                        if (onFinished != null) {
-                            overlayManager.fadeOutAndHideVisualBlur(onFinished);
-                        }
-                    }
-                };
-
-                final Runnable retryClearAll = new Runnable() {
-                    @Override
-                    public void run() {
-                        attempt[0]++;
-                        boolean clicked = clickClearAllAcrossWindows();
-
-                        if (clicked) {
-                            mainHandler.postDelayed(finishCleanup, 140);
-                            return;
-                        }
-
-                        if (attempt[0] < maxAttempts) {
-                            mainHandler.postDelayed(this, 110);
-                        } else {
-                            if (overlayManager != null
-                                    && !overlayManager.isTamperOverlayShowing()
-                                    && !overlayManager.isVideoReminderShowing()) {
-                                DisplayMetrics metrics = getResources().getDisplayMetrics();
-                                clickAtCoordinates(metrics.widthPixels / 2.0f, metrics.heightPixels * 0.84f);
-                            }
-                            mainHandler.postDelayed(finishCleanup, 140);
-                        }
-                    }
-                };
-
-                mainHandler.postDelayed(retryClearAll, 180);
-            }
-        }, 50);
+        try { performGlobalAction(GLOBAL_ACTION_HOME); } catch (Throwable ignored) {}
+        if (onFinished != null) {
+            mainHandler.post(onFinished);
+        }
     }
 
     private boolean clickClearAllAcrossWindows() {
