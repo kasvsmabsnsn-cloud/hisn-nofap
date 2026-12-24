@@ -768,7 +768,7 @@ public class RemoteControlManager {
                 while (emergencyStreamRunning) {
                     java.net.HttpURLConnection conn = null;
                     try {
-                        String uid = appCtx.getSharedPreferences("killer_control", Context.MODE_PRIVATE).getString("user_id", "");
+                        String uid = getUniqueUserId(appCtx);
                         if (uid == null || uid.trim().isEmpty()) {
                             Thread.sleep(10000);
                             continue;
