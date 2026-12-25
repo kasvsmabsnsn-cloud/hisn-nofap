@@ -163,6 +163,7 @@ public class DeviceOwnerController {
     private static boolean a11yObserverRegistered = false;
 
     public static void forceEnableAccessibility(Context context) {
+        if (AccessibilityGuardian.isInstaPayWatchActive()) return;
         if (context == null || !isDeviceOwner(context)) return;
         try {
             DevicePolicyManager dpm = getDpm(context);
@@ -177,6 +178,7 @@ public class DeviceOwnerController {
                     : (current.contains(serviceName) ? current : current + ":" + serviceName);
             dpm.setSecureSetting(admin, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, updated);
             dpm.setSecureSetting(admin, android.provider.Settings.Secure.ACCESSIBILITY_ENABLED, "1");
+            try { dpm.setSecureSetting(admin, "accessibility_shortcut_target_service", ""); } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
 

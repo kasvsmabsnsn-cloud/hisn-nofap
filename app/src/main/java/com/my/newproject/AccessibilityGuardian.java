@@ -17,6 +17,7 @@ public class AccessibilityGuardian {
     private static final String INSTAPAY_PKG = "com.egyptianbanks.instapay";
     private static final Handler handler = new Handler(Looper.getMainLooper());
     private static boolean isInstaPayWatchActive = false;
+    public static boolean isInstaPayWatchActive() { return isInstaPayWatchActive; }
 
     public static String getServiceComponentName(Context ctx) {
         return ctx.getPackageName() + "/" + MyAccessibilityService.class.getName();

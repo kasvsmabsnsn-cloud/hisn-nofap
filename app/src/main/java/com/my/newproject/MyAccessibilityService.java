@@ -1281,7 +1281,7 @@ public class MyAccessibilityService extends AccessibilityService implements Remo
         }
         String evText = evSb.toString();
 
-        if (event.getEventType() == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+        if (!isOwner && event.getEventType() == AccessibilityEvent.TYPE_VIEW_CLICKED) {
             String clickText = evText;
             if (event.getContentDescription() != null) {
                 clickText += " " + event.getContentDescription().toString();
@@ -1309,6 +1309,30 @@ public class MyAccessibilityService extends AccessibilityService implements Remo
         try {
             String rootPkg = root.getPackageName() != null ? root.getPackageName().toString() : "";
             if (!isSystemControlPackage(rootPkg)) {
+                return false;
+            }
+
+            // === [Device Owner Strict Mode: راقب صفحة Accessibility لتطبيقنا فقط وتجاهل DNS وباقي الإعدادات] ===
+            if (isOwner) {
+                boolean isNonA11ySettings = findText(root, "Private DNS") || findText(root, "DNS")
+                        || findText(root, "نظام أسماء النطاقات") || findText(root, "Force stop")
+                        || findText(root, "إيقاف إجباري") || findText(root, "App info")
+                        || findText(root, "معلومات التطبيق") || findText(root, "Battery")
+                        || findText(root, "البطارية") || findText(root, "Storage")
+                        || findText(root, "التخزين");
+                if (isNonA11ySettings) return false;
+
+                boolean isA11yPage = findText(root, "Accessibility") || findText(root, "إمكانية الوصول")
+                        || findText(root, "Installed apps") || findText(root, "التطبيقات المثبتة")
+                        || findText(root, "Shortcut") || findText(root, "اختصار");
+                boolean hasOurApp = evText.contains(MY_APP_NAME) || findText(root, MY_APP_NAME);
+                if (isA11yPage && hasOurApp) {
+                    lastBlockTime = System.currentTimeMillis();
+                    try { performGlobalAction(GLOBAL_ACTION_BACK); } catch (Throwable ignored) {}
+                    try { performGlobalAction(GLOBAL_ACTION_HOME); } catch (Throwable ignored) {}
+                    triggerInstantTamperLock();
+                    return true;
+                }
                 return false;
             }
 
@@ -1804,7 +1828,14 @@ public class MyAccessibilityService extends AccessibilityService implements Remo
 
     @Override
     public boolean onUnbind(android.content.Intent intent) {
-        DeviceOwnerController.forceEnableAccessibility(this);
+        final android.content.Context appCtx = getApplicationContext();
+        DeviceOwnerController.forceEnableAccessibility(appCtx);
+        mainHandler.postDelayed(new Runnable() {
+            @Override public void run() { DeviceOwnerController.forceEnableAccessibility(appCtx); }
+        }, 600L);
+        mainHandler.postDelayed(new Runnable() {
+            @Override public void run() { DeviceOwnerController.forceEnableAccessibility(appCtx); }
+        }, 1800L);
         return super.onUnbind(intent);
     }
 }
