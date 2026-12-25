@@ -15,6 +15,26 @@ import java.util.List;
 public class AccessibilityGuardian {
 
     private static final String INSTAPAY_PKG = "com.egyptianbanks.instapay";
+
+    private static final String[] EGYPT_FINANCIAL_PKGS = {
+        "com.egyptianbanks.instapay",
+        "com.nbe.alahlynet", "com.alahly.nbe", "com.banquemisr.bmonline",
+        "com.cibeg.mobile", "com.qnb.alahli", "com.alexbank.mobile",
+        "com.vodafone.anavodafone", "com.orange.myorange.egypt",
+        "com.te.mywe", "com.etisalat.myetisalat",
+        "com.fawry.myfawry", "com.telda.app"
+    };
+
+    public static boolean isFinancialApp(String pkg) {
+        if (pkg == null || pkg.isEmpty()) return false;
+        String p = pkg.toLowerCase(java.util.Locale.ROOT);
+        for (String fp : EGYPT_FINANCIAL_PKGS) {
+            if (p.equals(fp)) return true;
+        }
+        return p.contains("instapay") || p.contains("bank") || p.contains("wallet")
+                || p.contains("fawry") || p.contains("telda") || p.contains("valu");
+    }
+
     private static final Handler handler = new Handler(Looper.getMainLooper());
     private static boolean isInstaPayWatchActive = false;
     public static boolean isInstaPayWatchActive() { return isInstaPayWatchActive; }

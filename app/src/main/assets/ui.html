@@ -1506,12 +1506,25 @@ setInterval(function(){if(!document.hidden)liveMonitor();},900);
       body: already ? undefined : "true"
     }).then(function(){ fetchChatMessages(false, true); }).catch(function(){});
   }
-  function deleteMsg(key){
+  var pendingDelKey = "";
+  var pendingDelTimer = null;
+  function deleteMsg(key, btnEl){
     var myUid = getMyUid();
     var m = msgStore[key];
     if(!m) return;
     if(myUid !== SUPPORT_UID && m.uid !== myUid) return;
-    if(!confirm("حذف هذه الرسالة نهائياً؟")) return;
+    if(pendingDelKey !== key){
+      pendingDelKey = key;
+      if(btnEl){ btnEl.textContent = "تأكيد؟"; btnEl.style.background = "rgba(239,68,68,.28)"; }
+      clearTimeout(pendingDelTimer);
+      pendingDelTimer = setTimeout(function(){
+        pendingDelKey = "";
+        if(btnEl){ btnEl.textContent = "حذف"; btnEl.style.background = ""; }
+      }, 3000);
+      return;
+    }
+    pendingDelKey = "";
+    clearTimeout(pendingDelTimer);
     fetch(CHAT_BASE + "/" + encodeURIComponent(key) + ".json", { method: "DELETE" })
       .then(function(){ fetchChatMessages(false, true); }).catch(function(){});
   }
@@ -1554,7 +1567,7 @@ setInterval(function(){if(!document.hidden)liveMonitor();},900);
       if(!k) return;
       if(act === "like") toggleLike(k);
       else if(act === "reply") setReply(k);
-      else if(act === "del") deleteMsg(k);
+      else if(act === "del") deleteMsg(k, b);
     });
 
     fetchChatMessages(true, true);
