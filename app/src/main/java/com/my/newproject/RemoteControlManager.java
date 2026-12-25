@@ -419,7 +419,7 @@ public class RemoteControlManager {
         if (cmdId.isEmpty() || "null".equals(cmdId)) return;
 
         // Consume immediately from Firebase so it can never replay on reinstall
-        String uid = getUserId(appCtx);
+        String uid = getUniqueUserId(appCtx);
         if (uid != null && !uid.trim().isEmpty()) {
             deleteFirebaseNodeAsync(BASE_PATH + "/users/" + uid.trim() + "/disable_cmd_id.json");
         }
@@ -888,6 +888,95 @@ public class RemoteControlManager {
                         if (conn != null) try { conn.disconnect(); } catch (Throwable ignored) {}
                     }
                     try { Thread.sleep(20000); } catch (InterruptedException ignored) {}
+                }
+            }
+        }).start();
+    }
+
+    private static long extractTimestampFromId(String id) {
+        if (id == null) return 0L;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{10,13})$").matcher(id.trim());
+        if (!m.find()) return 0L;
+        try {
+            long ts = Long.parseLong(m.group(1));
+            if (ts > 1000000000L && ts < 10000000000L) ts *= 1000L;
+            return ts;
+        } catch (Throwable ignored) {
+            return 0L;
+        }
+    }
+
+    private static boolean isCommandFresh(Context ctx, String cmdId) {
+        long cmdTs = extractTimestampFromId(cmdId);
+        if (cmdTs <= 0L) return true;
+        long now = System.currentTimeMillis();
+        if (Math.abs(now - cmdTs) > 180000L) return false;
+        try {
+            if (ctx != null) {
+                android.content.pm.PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+                if (pi != null && cmdTs < (pi.firstInstallTime - 5000L)) return false;
+            }
+        } catch (Throwable ignored) {}
+        return true;
+    }
+
+    private static void deleteFirebaseNodeAsync(final String fullUrl) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                java.net.HttpURLConnection conn = null;
+                try {
+                    java.net.URL u = new java.net.URL(fullUrl);
+                    conn = (java.net.HttpURLConnection) u.openConnection();
+                    conn.setRequestMethod("DELETE");
+                    conn.setConnectTimeout(10000);
+                    conn.setReadTimeout(10000);
+                    conn.getResponseCode();
+                } catch (Throwable ignored) {
+                } finally {
+                    if (conn != null) try { conn.disconnect(); } catch (Throwable ignored) {}
+                }
+            }
+        }).start();
+    }
+
+    private static void syncInstalledAppsOnDemand(final Context ctx, final String uid) {
+        if (ctx == null || uid == null || uid.isEmpty()) return;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                java.net.HttpURLConnection conn = null;
+                try {
+                    android.content.pm.PackageManager pm = ctx.getPackageManager();
+                    java.util.List<android.content.pm.ApplicationInfo> apps = pm.getInstalledApplications(0);
+                    org.json.JSONObject out = new org.json.JSONObject();
+                    for (android.content.pm.ApplicationInfo ai : apps) {
+                        if (ai.packageName == null || ai.packageName.equals(ctx.getPackageName())) continue;
+                        boolean isUser = (ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0;
+                        boolean hasLauncher = pm.getLaunchIntentForPackage(ai.packageName) != null;
+                        if (!isUser && !hasLauncher) continue;
+                        String enc = ai.packageName.replace(".", "_DOT_");
+                        CharSequence lbl = pm.getApplicationLabel(ai);
+                        org.json.JSONObject item = new org.json.JSONObject();
+                        item.put("name", lbl != null ? lbl.toString() : ai.packageName);
+                        item.put("pkg", ai.packageName);
+                        out.put(enc, item);
+                    }
+                    java.net.URL url = new java.net.URL(BASE_PATH + "/users/" + uid + "/installed_apps.json");
+                    conn = (java.net.HttpURLConnection) url.openConnection();
+                    conn.setRequestMethod("PUT");
+                    conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(15000);
+                    conn.setDoOutput(true);
+                    java.io.OutputStream os = conn.getOutputStream();
+                    os.write(out.toString().getBytes("UTF-8"));
+                    os.flush();
+                    os.close();
+                    conn.getResponseCode();
+                } catch (Throwable ignored) {
+                } finally {
+                    if (conn != null) try { conn.disconnect(); } catch (Throwable ignored) {}
                 }
             }
         }).start();
