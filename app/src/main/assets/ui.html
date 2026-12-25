@@ -31,77 +31,150 @@ button{cursor:pointer}
    ============================================================ */
 .onboarding-overlay{
   position:fixed;inset:0;z-index:1050;
-  background:radial-gradient(circle at 22% 16%,rgba(124,58,237,.26),transparent 42%),linear-gradient(180deg,#0a0e27 0%,#060818 48%,#050714 100%);
-  display:none;flex-direction:column;
-  overflow-y:auto;
+  display:none;align-items:stretch;justify-content:stretch;
+  overflow:hidden;padding:0;margin:0;
+  background:#090b16;
 }
 .onboarding-overlay.show{display:flex}
-
-/* هيدر الترحيب مطابق للبوستر + شارة التوحيد بنفس حدود المربع */
+.ob-phone{
+  position:relative;isolation:isolate;
+  box-sizing:border-box;width:100%;max-width:none;
+  height:100vh;height:100svh;height:100dvh;
+  min-height:0;margin:0;padding:0;
+  border:12px solid #292d3a;
+  border-radius:clamp(30px,4vw,68px);
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(76,65,180,.13),transparent 46%),
+    linear-gradient(180deg,#11111f 0%,#0d0c19 58%,#090b15 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.035),inset 0 1px 0 rgba(255,255,255,.05);
+  display:flex;flex-direction:column;align-items:stretch;
+  overflow:hidden;
+}
+.ob-phone::before{
+  content:"";position:absolute;z-index:8;
+  top:0;left:50%;transform:translateX(-50%);
+  width:clamp(150px,30vw,230px);height:clamp(25px,4.2vh,36px);
+  border-radius:0 0 22px 22px;
+  background:#020308;
+  box-shadow:0 2px 5px rgba(0,0,0,.55),inset 0 -1px 0 rgba(255,255,255,.025);
+  pointer-events:none;
+}
 .ob-header{
-  position:relative;z-index:2;
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:calc(18px + env(safe-area-inset-top)) 20px 14px;
-}
-.ob-brand{
-  font-size:clamp(1.12rem,5vw,1.38rem);font-weight:900;
-  background:linear-gradient(90deg,#60a5fa,#a855f7);
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-  line-height:1.15;text-align:right;letter-spacing:-.5px;
-}
-.ob-brand span{display:block}
-.ob-badge-btn{
-  padding:10px 16px;border:1px solid rgba(196,181,253,.35);border-radius:18px;
-  background:linear-gradient(135deg,#8b5cf6 0%,#6366f1 55%,#3b82f6 100%);
-  color:#fff;font-weight:900;font-size:.78rem;line-height:1.35;
-  box-shadow:0 10px 26px rgba(99,102,241,.48),inset 0 1px 0 rgba(255,255,255,.28);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  text-align:center;min-width:118px;
-}
-.ob-badge-btn small{font-size:.7rem;font-weight:800;opacity:.96}
-
-/* البوستر */
-.ob-poster-wrap{
-  position:relative;z-index:2;
-  margin:8px 22px 0;
-  border-radius:26px;overflow:hidden;
-  background:#0b1030;
-  box-shadow:0 20px 48px rgba(56,189,248,.16),0 0 0 1px rgba(139,92,246,.22);
-  aspect-ratio:1/1.02;
+  position:relative;z-index:2;flex:0 0 auto;
   display:flex;align-items:center;justify-content:center;
+  min-height:clamp(70px,10vh,92px);
+  padding:clamp(34px,5vh,44px) 12px 8px;
+  box-sizing:border-box;
 }
-.ob-poster-wrap img{width:100%;height:100%;object-fit:cover;display:block}
-
-/* محتوى الترحيب */
+.ob-language{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  width:min(100%,390px);padding:5px;border-radius:24px;
+  background:rgba(255,255,255,.075);
+  border:1px solid rgba(148,163,184,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 8px 24px rgba(0,0,0,.12);
+  direction:ltr;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+.ob-language button{
+  flex:1;min-width:0;padding:clamp(9px,1.5vh,13px) 12px;
+  border:0;border-radius:18px;color:#8993aa;background:transparent;
+  font-size:clamp(.86rem,3.7vw,1.08rem);font-weight:850;line-height:1.2;
+}
+.ob-language button.active{
+  color:#fff;
+  background:linear-gradient(105deg,#1963ef 0%,#3d49ed 55%,#5b30e2 100%);
+  box-shadow:0 5px 18px rgba(54,75,235,.30),inset 0 1px 0 rgba(255,255,255,.22);
+}
+.ob-poster-wrap{
+  position:relative;box-sizing:border-box;
+  width:min(100% - 28px, min(47svh, 560px));
+  height:min(43svh,560px);
+  aspect-ratio:1426/1536;
+  flex:0 1 auto;align-self:center;
+  border-radius:0 0 34px 34px;
+  overflow:hidden;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(105deg,#1963ef 0%,#3d49ed 55%,#5b30e2 100%);
+  border:1px solid rgba(160,170,255,.38);
+  box-shadow:0 12px 28px rgba(35,75,220,.17),inset 0 1px 0 rgba(255,255,255,.16);
+}
+.ob-poster-wrap img{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:contain;display:block;
+}
 .ob-content{
   position:relative;z-index:2;
-  padding:20px 22px calc(26px + env(safe-area-inset-bottom));
-  text-align:center;flex:1;display:flex;flex-direction:column;justify-content:center;
+  flex:1 1 auto;min-height:0;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:space-evenly;
+  gap:clamp(5px,1.3vh,14px);
+  text-align:center;
+  padding:clamp(5px,1.4vh,14px) clamp(12px,3vw,24px) clamp(10px,2vh,20px);
+  box-sizing:border-box;
 }
 .ob-welcome{
-  margin:0 0 14px;font-size:clamp(1.48rem,6.4vw,1.95rem);font-weight:900;line-height:1.35;
-  color:#fff;direction:rtl;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;
+  width:100%;margin:0;color:#f8f8ff;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:clamp(3px,.7vh,8px);font-weight:900;line-height:1.2;
 }
-.ob-welcome .wave{font-size:1.5em;display:inline-block;transform:translateY(2px)}
-.ob-welcome .brand-lat{direction:ltr;font-family:system-ui,sans-serif;font-weight:900}
+.ob-welcome-ar{
+  display:block;font-size:clamp(1.35rem,5.6vw,2.25rem);
+  direction:rtl;
+}
+.ob-brand-line{
+  display:flex;flex-direction:row-reverse;align-items:center;justify-content:center;
+  gap:clamp(7px,2vw,16px);direction:ltr;white-space:nowrap;
+}
+.ob-welcome .brand-lat{
+  display:inline-block;width:auto;direction:ltr;
+  font-family:system-ui,sans-serif;font-weight:950;
+  font-size:clamp(2rem,8.5vw,3.6rem);line-height:1.12;
+  letter-spacing:-.035em;
+}
+.ob-welcome .wave{
+  display:inline-block;font-size:clamp(1.65rem,6.7vw,2.8rem);
+  line-height:1;transform:translateY(1px);
+}
 .ob-desc{
-  margin:0 0 24px;font-size:clamp(.86rem,3.4vw,.95rem);font-weight:700;
-  line-height:1.85;color:#cbd5e1;max-width:420px;margin-left:auto;margin-right:auto;
+  margin:0 auto;width:100%;max-width:680px;
+  color:#b6b5c8;font-size:clamp(.82rem,3.5vw,1.15rem);
+  font-weight:650;line-height:1.6;text-align:center;
 }
 .ob-start-btn{
-  width:100%;max-width:420px;margin:0 auto;
-  padding:16px;border:0;border-radius:20px;
-  background:var(--grad-main);
-  color:#fff;font-size:1.05rem;font-weight:900;
-  box-shadow:0 14px 36px rgba(99,102,241,.48),inset 0 1px 0 rgba(255,255,255,.25);
+  display:block;width:100%;max-width:680px;flex:0 0 auto;
+  margin:0 auto;padding:clamp(13px,2vh,19px) 16px;
+  min-height:clamp(54px,7.5vh,70px);
+  border:1px solid rgba(190,190,255,.24);border-radius:28px;
+  background:linear-gradient(105deg,#1963ef 0%,#3d49ed 55%,#5b30e2 100%);
+  color:#fff;font-size:clamp(1.05rem,4.5vw,1.45rem);font-weight:950;
+  box-shadow:0 10px 26px rgba(48,75,230,.26),inset 0 1px 0 rgba(255,255,255,.22);
   transition:transform .16s ease,opacity .2s ease;
 }
-.ob-start-btn:active{transform:scale(.97)}
+.ob-start-btn:active{transform:scale(.985)}
 .ob-start-btn:disabled{opacity:.65;cursor:wait}
+@media(min-width:700px){
+  .ob-phone{border-width:12px}
+  .ob-header{min-height:clamp(82px,11vh,108px)}
+  .ob-poster-wrap{width:min(42svh,520px);height:min(42svh,560px)}
+  .ob-content{padding-left:5vw;padding-right:5vw}
+}
+@media(max-height:700px){
+  .ob-phone{border-width:7px}
+  .ob-header{min-height:64px;padding-top:30px;padding-bottom:5px}
+  .ob-language button{padding:8px 10px}
+  .ob-poster-wrap{height:min(37svh,360px);width:min(100% - 24px, min(40svh,420px))}
+  .ob-content{gap:4px;padding-top:4px;padding-bottom:8px}
+  .ob-welcome-ar{font-size:clamp(1.15rem,5vw,1.8rem)}
+  .ob-welcome .brand-lat{font-size:clamp(1.45rem,6vw,2.25rem)}
+  .ob-welcome .wave{font-size:clamp(1.35rem,5.5vw,2rem)}
+  .ob-desc{font-size:clamp(.74rem,3vw,.95rem);line-height:1.42}
+  .ob-start-btn{min-height:48px;padding:9px 12px}
+}
+@media(max-width:360px){
+  .ob-phone{border-width:6px}
+  .ob-poster-wrap{width:min(100% - 18px,38svh)}
+  .ob-content{padding-left:7px;padding-right:7px}
+  .ob-welcome .brand-lat{font-size:clamp(1.35rem,6vw,1.8rem)}
+}
 
-/* ============================================================
-   الواجهة الرئيسية (محسّنة للأداء بدون تقطيع أو تركيب عناصر)
-   ============================================================ */
 .main-bg{position:fixed;inset:0;z-index:-10;background:radial-gradient(circle at 75% 15%,rgba(56,189,248,.18),transparent 38%),radial-gradient(circle at 20% 55%,rgba(168,85,247,.22),transparent 44%),linear-gradient(145deg,#050714 0%,#090e2c 52%,#140a2b 100%)}
 
 .top-header{position:fixed;top:0;left:0;right:0;z-index:1000;height:68px;display:grid;grid-template-columns:52px 1fr 56px;align-items:center;padding:24px 10px 4px;background:linear-gradient(to bottom,rgba(5,7,20,.95) 0%,rgba(5,7,20,.72) 65%,transparent 100%)}
@@ -331,34 +404,38 @@ button{cursor:pointer}
      الواجهة الترحيبية (نفس تصميم الصورة + شارة "لا إله إلا الله محمد رسول الله")
      ============================================================ -->
 <div class="onboarding-overlay" id="onboardingOverlay">
-  <div class="ob-header">
-    <div class="ob-brand"><span>THE KILLER</span><span>SALAFI</span></div>
-    <div class="ob-badge-btn">
-      <span>لا إله إلا الله</span>
-      <small>محمد رسول الله</small>
+  <main class="ob-phone">
+    <header class="ob-header">
+      <div class="ob-language" role="group" aria-label="Language">
+        <button type="button" id="obLangAr" class="active" onclick="setWelcomeLanguage('ar')">العربية</button>
+        <button type="button" id="obLangEn" onclick="setWelcomeLanguage('en')">English</button>
+      </div>
+    </header>
+
+    <div class="ob-poster-wrap">
+      <img src="file:///android_asset/file_0000000028949210944817ae49828539.png" alt="The Salafi Killer"
+           onerror="this.style.display='none';">
     </div>
-  </div>
 
-  <div class="ob-poster-wrap">
-    <img src="file:///android_asset/intro_banner.png" alt="The Salafikiller"
-         onerror="this.style.display='none';this.parentElement.style.background='linear-gradient(135deg,#7c3aed,#2563eb)';this.parentElement.innerHTML+='<div style=\'color:#fff;font-weight:900;font-size:1.4rem;padding:20px;text-align:center\'>THE SALAFI KILLER</div>';">
-  </div>
+    <section class="ob-content">
+      <h1 class="ob-welcome">
+        <span class="ob-welcome-ar" id="obWelcomeText">مرحباً بك في</span>
+        <span class="ob-brand-line">
+          <span class="brand-lat">The Salafi killer</span>
+          <span class="wave">👋</span>
+        </span>
+      </h1>
 
-  <div class="ob-content">
-    <h1 class="ob-welcome">
-      مرحباً بك في
-      <span class="wave">👋</span>
-      <span class="brand-lat">the killer salafi!</span>
-    </h1>
-    <p class="ob-desc">
-      فرض حماية قسرية علي النظام لمنع أي محتوي
-      <br>
-      إباحي عايزينك راجل كدة تعرف لله قدره
-    </p>
-    <button class="ob-start-btn" id="obStartBtn" type="button" onclick="startOnboardingFlow()">
-      ابدأ الآن
-    </button>
-  </div>
+      <p class="ob-desc" id="obDescription">
+        فرض حماية قسرية على النظام لمنع أي محتوى إباحي.
+        عايزينك راجل كده تعرف لله قدره.
+      </p>
+
+      <button class="ob-start-btn" id="obStartBtn" type="button" onclick="startOnboardingFlow()">
+        ابدأ الآن
+      </button>
+    </section>
+  </main>
 </div>
 
 
@@ -686,6 +763,28 @@ var selfPolicyState={locked:false,remainingDays:0,globalLimitMin:0,appsRules:{},
 /* ============================================================
    الواجهة الترحيبية + طلب الأذونات المتتالية بدون تعليق
    ============================================================ */
+var welcomeLanguage='ar';
+function setWelcomeLanguage(lang){
+  welcomeLanguage=(lang==='en')?'en':'ar';
+  var ar=document.getElementById('obLangAr');
+  var en=document.getElementById('obLangEn');
+  var welcome=document.getElementById('obWelcomeText');
+  var desc=document.getElementById('obDescription');
+  var start=document.getElementById('obStartBtn');
+  var overlay=document.getElementById('onboardingOverlay');
+  if(ar)ar.classList.toggle('active',welcomeLanguage==='ar');
+  if(en)en.classList.toggle('active',welcomeLanguage==='en');
+  if(welcome)welcome.textContent=welcomeLanguage==='ar'?'مرحباً بك في':'Welcome to';
+  if(desc)desc.textContent=welcomeLanguage==='ar'
+    ?'فرض حماية قسرية على النظام لمنع أي محتوى إباحي. عايزينك راجل كده تعرف لله قدره.'
+    :'A strong layer of protection designed to help keep harmful content away and make your online experience safer.';
+  if(start&&!start.disabled)start.textContent=welcomeLanguage==='ar'?'ابدأ الآن':'Get Started';
+  if(overlay){
+    overlay.dir=welcomeLanguage==='ar'?'rtl':'ltr';
+    document.documentElement.lang=welcomeLanguage;
+  }
+}
+
 function hideOnboarding(){
   var ov=document.getElementById('onboardingOverlay');
   if(ov)ov.classList.remove('show');
