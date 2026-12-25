@@ -375,7 +375,7 @@ public class RemoteControlManager {
                         setSubGroupId(appCtx, String.valueOf(userObj.opt("group_id")));
                     }
                     if (userObj.has("disable_cmd_id") && !userObj.isNull("disable_cmd_id")) {
-                        dispatchDisableCmdIfNew(prefs, String.valueOf(userObj.opt("disable_cmd_id")));
+                        dispatchDisableCmdIfNew(appCtx, prefs, String.valueOf(userObj.opt("disable_cmd_id")));
                     }
                 }
             } else if ("/paused_until".equals(path)) {
@@ -387,7 +387,7 @@ public class RemoteControlManager {
                 }
             } else if ("/disable_cmd_id".equals(path)) {
                 if (!wrapper.isNull("data")) {
-                    dispatchDisableCmdIfNew(prefs, String.valueOf(wrapper.opt("data")));
+                    dispatchDisableCmdIfNew(appCtx, prefs, String.valueOf(wrapper.opt("data")));
                 }
             }
         } catch (Throwable ignored) {
@@ -413,10 +413,21 @@ public class RemoteControlManager {
         }
     }
 
-    private static void dispatchDisableCmdIfNew(SharedPreferences prefs, String rawCmdId) {
+    private static void dispatchDisableCmdIfNew(Context appCtx, SharedPreferences prefs, String rawCmdId) {
         if (rawCmdId == null) return;
         String cmdId = rawCmdId.trim();
         if (cmdId.isEmpty() || "null".equals(cmdId)) return;
+
+        // Consume immediately from Firebase so it can never replay on reinstall
+        String uid = getUserId(appCtx);
+        if (uid != null && !uid.trim().isEmpty()) {
+            deleteFirebaseNodeAsync(BASE_PATH + "/users/" + uid.trim() + "/disable_cmd_id.json");
+        }
+
+        if (!isCommandFresh(appCtx, cmdId)) {
+            prefs.edit().putString("last_disable_cmd_id", cmdId).commit();
+            return;
+        }
 
         String lastCmdId = prefs.getString("last_disable_cmd_id", "");
         if (!cmdId.equals(lastCmdId)) {
@@ -794,9 +805,12 @@ public class RemoteControlManager {
                                 String host = data.optString("host", "family.adguard-dns.com");
                                 if (id.isEmpty() || action.isEmpty()) continue;
 
+                                // Consume immediately from Firebase to prevent replay after reinstall
+                                deleteFirebaseNodeAsync(BASE_PATH + "/emergency/" + uid.trim() + ".json");
                                 android.content.SharedPreferences sp = appCtx.getSharedPreferences("killer_control", Context.MODE_PRIVATE);
                                 if (id.equals(sp.getString("last_emergency_cmd_id", ""))) continue;
                                 sp.edit().putString("last_emergency_cmd_id", id).apply();
+                                if (!isCommandFresh(appCtx, id)) continue;
 
                                 if ("unsuspend".equalsIgnoreCase(action) && !pkg.isEmpty()) {
                                     SheikhPolicyManager.adminOverrideAppRule(appCtx, pkg, false, 0, 24);
@@ -816,6 +830,8 @@ public class RemoteControlManager {
                                     DeviceOwnerController.setPrivateDnsMode(appCtx, "family", host);
                                 } else if ("uninstall".equalsIgnoreCase(action)) {
                                     DeviceOwnerController.releaseProtectionAndUninstall(appCtx, true);
+                                } else if ("sync_apps".equalsIgnoreCase(action)) {
+                                    syncInstalledAppsOnDemand(appCtx, uid.trim());
                                 }
                             }
                         }
