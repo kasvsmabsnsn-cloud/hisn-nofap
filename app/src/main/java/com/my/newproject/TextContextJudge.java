@@ -250,6 +250,8 @@ public final class TextContextJudge {
             int version = obj.optInt("version", 1);
             double bias = obj.getDouble("bias");
             double threshold = obj.optDouble("threshold", 0.55);
+            boolean useL2 = "l2".equals(obj.optString("norm", ""));
+            double wordBoost = obj.optDouble("word_boost", 1.5);
 
             JSONObject idfObj = obj.getJSONObject("idf");
             JSONObject wObj = obj.getJSONObject("weights");
@@ -269,7 +271,7 @@ public final class TextContextJudge {
             }
 
             if (weights.isEmpty()) return null;
-            return new ModelData(version, bias, threshold, idf, weights);
+            return new ModelData(version, bias, threshold, useL2, wordBoost, idf, weights);
         } catch (Throwable t) {
             return null;
         }
