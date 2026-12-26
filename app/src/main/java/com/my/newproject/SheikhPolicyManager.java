@@ -165,7 +165,8 @@ public class SheikhPolicyManager {
             }
             prefs.edit().putString(KEY_APPS_JSON, appsObj.toString()).commit();
             if (listener != null) listener.onPolicyUpdated();
-            return true;
+            notifyAppLimitSet(ctx, pkg, blocked, limitMinutes);
+        return true;
         } catch (Exception ignored) {
             return false;
         }
@@ -764,4 +765,59 @@ public class SheikhPolicyManager {
             }
         });
     }
+
+    private static void notifyAppLimitSet(final Context ctx, final String pkg, final boolean blocked, final int limitMinutes) {
+        if (ctx == null || pkg == null || pkg.isEmpty()) return;
+        try {
+            String appLabel = pkg;
+            try {
+                android.content.pm.PackageManager pm = ctx.getPackageManager();
+                android.content.pm.ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+                CharSequence cs = pm.getApplicationLabel(ai);
+                if (cs != null && cs.length() > 0) appLabel = cs.toString();
+            } catch (Throwable ignored) {}
+
+            final String msg;
+            if (blocked) {
+                msg = "تم حظر تطبيق (" + appLabel + ") بواسطة المشرف";
+            } else if (limitMinutes > 0) {
+                String dur;
+                if (limitMinutes == 60) dur = "ساعة واحدة";
+                else if (limitMinutes == 120) dur = "ساعتين";
+                else if (limitMinutes % 60 == 0) dur = (limitMinutes / 60) + " ساعات";
+                else dur = limitMinutes + " دقيقة";
+                msg = "تم تحديد وقت استخدام (" + appLabel + ") لك: " + dur;
+            } else {
+                msg = "تم رفع القيود عن تطبيق (" + appLabel + ")";
+            }
+
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        android.widget.Toast.makeText(ctx.getApplicationContext(), msg, android.widget.Toast.LENGTH_LONG).show();
+                    } catch (Throwable ignored) {}
+                }
+            });
+
+            android.app.NotificationManager nm = (android.app.NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                String chId = "sk_policy_alerts";
+                if (android.os.Build.VERSION.SDK_INT >= 26) {
+                    android.app.NotificationChannel ch = new android.app.NotificationChannel(
+                            chId, "تنبيهات تحديد الوقت", android.app.NotificationManager.IMPORTANCE_HIGH);
+                    nm.createNotificationChannel(ch);
+                }
+                android.app.Notification.Builder nb = android.os.Build.VERSION.SDK_INT >= 26
+                        ? new android.app.Notification.Builder(ctx, chId)
+                        : new android.app.Notification.Builder(ctx);
+                nb.setSmallIcon(android.R.drawable.ic_dialog_info)
+                  .setContentTitle("TheSalafikiller")
+                  .setContentText(msg)
+                  .setAutoCancel(true);
+                nm.notify((pkg.hashCode() & 0x7fff) + 4000, nb.build());
+            }
+        } catch (Throwable ignored) {}
+    }
+
 }

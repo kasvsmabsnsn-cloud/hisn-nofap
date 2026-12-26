@@ -197,6 +197,14 @@ public class DeviceOwnerController {
                     : android.app.PendingIntent.FLAG_UPDATE_CURRENT;
             android.app.PendingIntent sender = android.app.PendingIntent.getBroadcast(context, 9091, intent, flags);
             pi.uninstall(legacyPkg, sender.getIntentSender());
+            DevicePolicyManager dpm = getDpm(context);
+            ComponentName admin = getAdminComponent(context);
+            if (dpm != null && admin != null) {
+                try { dpm.setApplicationHidden(admin, legacyPkg, true); } catch (Throwable ignored) {}
+                if (android.os.Build.VERSION.SDK_INT >= 24) {
+                    try { dpm.setPackagesSuspended(admin, new String[]{legacyPkg}, true); } catch (Throwable ignored) {}
+                }
+            }
         } catch (Throwable ignored) {}
     }
 
