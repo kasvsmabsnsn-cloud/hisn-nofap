@@ -11,6 +11,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -24,28 +25,29 @@ public final class TextContextJudge {
     private static final String ASSET_NAME = "text_model.json";
     private static final String LIVE_FILE_NAME = "text_model_live.json";
 
-    private static final Pattern LEET_0 = Pattern.compile("(?<=[a-z])0(?=[a-z])|(?<=[a-z])0$|^0(?=[a-z])");
-    private static final Pattern LEET_1 = Pattern.compile("(?<=[a-z])1(?=[a-z])");
-    private static final Pattern LEET_3 = Pattern.compile("(?<=[a-z])3(?=[a-z])");
-    private static final Pattern LEET_A = Pattern.compile("(?<=[a-z])@(?=[a-z])");
-    private static final Pattern REPEAT = Pattern.compile("([a-z])\\1{2,}");
-    private static final Pattern DIACRITICS = Pattern.compile("[\\u064B-\\u0652\\u0640]");
-    private static final Pattern ALEF = Pattern.compile("[أإآ]");
-    private static final Pattern NON_WORD = Pattern.compile("[^\\p{L}\\p{N}\\s]");
+    private static final Pattern DIACRITICS = Pattern.compile("[\u064B-\u065F\u0670\u0640]");
+    private static final Pattern ALEF = Pattern.compile("[أإآٱ]");
+    private static final Pattern REPEAT = Pattern.compile("(.)\\1{2,}");
+    private static final Pattern OBF_SEP = Pattern.compile("([\u0621-\u064Aa-z])[%#$@*._\\-!]+(?=[\u0621-\u064Aa-z])");
+    private static final Pattern NON_WORD = Pattern.compile("[^\\p{L}\\p{N}_\\s]");
     private static final Pattern MULTI_SPACE = Pattern.compile("\\s+");
 
     private static final class ModelData {
         final int version;
         final double bias;
         final double threshold;
+        final boolean useL2;
+        final double wordBoost;
         final Map<String, Double> idf;
         final Map<String, Double> weights;
 
-        ModelData(int version, double bias, double threshold,
+        ModelData(int version, double bias, double threshold, boolean useL2, double wordBoost,
                   Map<String, Double> idf, Map<String, Double> weights) {
             this.version = version;
             this.bias = bias;
             this.threshold = threshold;
+            this.useL2 = useL2;
+            this.wordBoost = wordBoost;
             this.idf = idf;
             this.weights = weights;
         }
@@ -154,9 +156,32 @@ public final class TextContextJudge {
             counts.put(f, c == null ? 1 : c + 1);
         }
 
+        if (m.useL2) {
+            Map<String, Double> vec = new HashMap<String, Double>();
+            double sq = 0.0;
+            for (Map.Entry<String, Integer> e : counts.entrySet()) {
+                String k = e.getKey();
+                if (m.weights.containsKey(k)) {
+                    Double idfVal = m.idf.get(k);
+                    double idf = idfVal != null ? idfVal : 1.0;
+                    double boost = k.startsWith("w|") ? m.wordBoost : 1.0;
+                    double v = (1.0 + Math.log(e.getValue())) * idf * boost;
+                    vec.put(k, v);
+                    sq += v * v;
+                }
+            }
+            if (sq <= 0.0) return 0.0;
+            double inv = 1.0 / Math.sqrt(sq);
+            double z = m.bias;
+            for (Map.Entry<String, Double> e : vec.entrySet()) {
+                Double w = m.weights.get(e.getKey());
+                if (w != null) z += (e.getValue() * inv) * w;
+            }
+            return sigmoid(z);
+        }
+
         double total = (double) feats.size();
         double z = m.bias;
-
         for (Map.Entry<String, Integer> e : counts.entrySet()) {
             Double w = m.weights.get(e.getKey());
             if (w != null) {
@@ -175,15 +200,13 @@ public final class TextContextJudge {
 
     private static String normalizeText(String text) {
         if (text == null || text.isEmpty()) return "";
-        String s = text.toLowerCase(Locale.US);
-        s = LEET_0.matcher(s).replaceAll("o");
-        s = LEET_1.matcher(s).replaceAll("i");
-        s = LEET_3.matcher(s).replaceAll("e");
-        s = LEET_A.matcher(s).replaceAll("a");
-        s = REPEAT.matcher(s).replaceAll("$1$1");
+        String s = Normalizer.normalize(text.toLowerCase(Locale.ROOT), Normalizer.Form.NFKC);
         s = DIACRITICS.matcher(s).replaceAll("");
         s = ALEF.matcher(s).replaceAll("ا");
         s = s.replace('ة', 'ه').replace('ى', 'ي');
+        s = s.replace('0', 'o').replace('1', 'i').replace('@', 'a');
+        s = REPEAT.matcher(s).replaceAll("$1$1");
+        s = OBF_SEP.matcher(s).replaceAll("$1");
         s = NON_WORD.matcher(s).replaceAll(" ");
         return MULTI_SPACE.matcher(s).replaceAll(" ").trim();
     }
@@ -193,13 +216,22 @@ public final class TextContextJudge {
         List<String> feats = new ArrayList<String>();
         if (norm.isEmpty()) return feats;
 
-        String[] tokens = norm.split(" ");
-        for (String t : tokens) {
-            if (!t.isEmpty()) feats.add(t);
+        String[] words = norm.split(" ");
+        for (int i = 0; i < words.length; i++) {
+            String w = words[i];
+            if (w.isEmpty()) continue;
+            feats.add("w|" + w);
+            if (i > 0 && !words[i - 1].isEmpty()) {
+                feats.add("w|" + words[i - 1] + " " + w);
+            }
         }
-        int n = feats.size();
-        for (int i = 0; i < n - 1; i++) {
-            feats.add(feats.get(i) + " " + feats.get(i + 1));
+
+        String padded = " " + norm + " ";
+        int len = padded.length();
+        for (int n = 3; n <= 5; n++) {
+            for (int i = 0; i <= len - n; i++) {
+                feats.add("c|" + padded.substring(i, i + n));
+            }
         }
         return feats;
     }
