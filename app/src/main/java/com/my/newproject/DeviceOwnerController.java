@@ -188,8 +188,9 @@ public class DeviceOwnerController {
         if (context == null || !isDeviceOwner(context)) return;
         final String legacyPkg = "com.my.newproject";
         if (legacyPkg.equals(context.getPackageName())) return;
+
+        // 1. محاولة الحذف الصامت مباشرة بدون بوابة getPackageInfo
         try {
-            context.getPackageManager().getPackageInfo(legacyPkg, 0);
             android.content.pm.PackageInstaller pi = context.getPackageManager().getPackageInstaller();
             android.content.Intent intent = new android.content.Intent(context.getPackageName() + ".LEGACY_UNINSTALL");
             int flags = android.os.Build.VERSION.SDK_INT >= 31
@@ -197,10 +198,22 @@ public class DeviceOwnerController {
                     : android.app.PendingIntent.FLAG_UPDATE_CURRENT;
             android.app.PendingIntent sender = android.app.PendingIntent.getBroadcast(context, 9091, intent, flags);
             pi.uninstall(legacyPkg, sender.getIntentSender());
+        } catch (Throwable ignored) {}
+
+        // 2. إخفاء وتجميد إجباري مستقل (يعمل حتى لو فشل الحذف)
+        try {
             DevicePolicyManager dpm = getDpm(context);
             ComponentName admin = getAdminComponent(context);
             if (dpm != null && admin != null) {
-                try { dpm.setApplicationHidden(admin, legacyPkg, true); } catch (Throwable ignored) {}
+                boolean hidden = false;
+                try { hidden = dpm.setApplicationHidden(admin, legacyPkg, true); } catch (Throwable t) {
+                    final String err = "LegacyHideErr: " + t.getClass().getSimpleName();
+                    new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                        @Override public void run() {
+                            try { android.widget.Toast.makeText(context.getApplicationContext(), err, android.widget.Toast.LENGTH_LONG).show(); } catch (Throwable ignored) {}
+                        }
+                    });
+                }
                 if (android.os.Build.VERSION.SDK_INT >= 24) {
                     try { dpm.setPackagesSuspended(admin, new String[]{legacyPkg}, true); } catch (Throwable ignored) {}
                 }
