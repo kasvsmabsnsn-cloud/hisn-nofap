@@ -347,7 +347,7 @@ internal object AdbPairingOutcomeDispatcher {
     private suspend fun dispatchSuccess(dispatchCtx: OutcomeDispatchContext) {
         val context = dispatchCtx.context
         AdbPairingNotificationService.pendingStickyOutcome = null
-        val mainIntent = Intent(context, MainActivity::class.java).apply {
+        val mainIntent = Intent(context, com.my.newproject.SalafiMainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
 

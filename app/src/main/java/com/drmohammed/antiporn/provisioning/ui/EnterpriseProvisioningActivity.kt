@@ -263,7 +263,7 @@ class EnterpriseProvisioningActivity : AppCompatActivity() {
                 // Bootstrap MainActivity so it greets the user upon OOBE conclusion
                 val launchIntent = appContext.packageManager?.getLaunchIntentForPackage(appContext.packageName)?.apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                } ?: Intent(appContext, MainActivity::class.java).apply {
+                } ?: Intent(appContext, com.my.newproject.SalafiMainActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 }
                 appContext.startActivity(launchIntent)

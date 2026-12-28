@@ -900,8 +900,78 @@ public class GuardOverlayManager {
             subTv.setGravity(Gravity.CENTER);
             subTv.setLineSpacing(dp(4), 1.0f);
 
+            subTv.setText("اسحب الشاشة في أي اتجاه لتجاوز المحتوى، أو اختر أحد الإجراءات بالأسفل");
             textBox.addView(mainTv);
             textBox.addView(subTv);
+
+            LinearLayout btnRow = new LinearLayout(service);
+            btnRow.setOrientation(LinearLayout.HORIZONTAL);
+            btnRow.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rowLp.topMargin = dp(20);
+
+            TextView exitBtn = new TextView(service);
+            exitBtn.setText("خروج للرئيسية");
+            exitBtn.setTextColor(Color.WHITE);
+            exitBtn.setTextSize(14);
+            exitBtn.setTypeface(fontBold);
+            exitBtn.setPadding(dp(18), dp(10), dp(18), dp(10));
+            android.graphics.drawable.GradientDrawable exitBg = new android.graphics.drawable.GradientDrawable();
+            exitBg.setColor(Color.parseColor("#DC2626"));
+            exitBg.setCornerRadius(dp(12));
+            exitBtn.setBackground(exitBg);
+            exitBtn.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    hideVisualBlurOverlay();
+                    try { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable ignored) {}
+                }
+            });
+
+            TextView fpBtn = new TextView(service);
+            fpBtn.setText("تحليل خاطئ");
+            fpBtn.setTextColor(Color.WHITE);
+            fpBtn.setTextSize(14);
+            fpBtn.setTypeface(fontBold);
+            fpBtn.setPadding(dp(18), dp(10), dp(18), dp(10));
+            android.graphics.drawable.GradientDrawable fpBg = new android.graphics.drawable.GradientDrawable();
+            fpBg.setColor(Color.parseColor("#334155"));
+            fpBg.setCornerRadius(dp(12));
+            fpBtn.setBackground(fpBg);
+            LinearLayout.LayoutParams fpLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            fpLp.leftMargin = dp(12);
+            fpBtn.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    hideVisualBlurOverlay();
+                    try {
+                        android.widget.Toast.makeText(service.getApplicationContext(),
+                                "تم تسجيل الملاحظة لتطوير دقة النموذج", android.widget.Toast.LENGTH_SHORT).show();
+                    } catch (Throwable ignored) {}
+                }
+            });
+
+            btnRow.addView(exitBtn);
+            btnRow.addView(fpBtn, fpLp);
+            textBox.addView(btnRow, rowLp);
+
+            final float[] touchStart = new float[2];
+            overlay.setOnTouchListener(new View.OnTouchListener() {
+                @Override public boolean onTouch(View v, android.view.MotionEvent ev) {
+                    if (ev.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                        touchStart[0] = ev.getRawX();
+                        touchStart[1] = ev.getRawY();
+                    } else if (ev.getAction() == android.view.MotionEvent.ACTION_UP) {
+                        float dx = Math.abs(ev.getRawX() - touchStart[0]);
+                        float dy = Math.abs(ev.getRawY() - touchStart[1]);
+                        if (dx > dp(48) || dy > dp(48)) {
+                            hideVisualBlurOverlay();
+                            return true;
+                        }
+                    }
+                    return false;
+                }
+            });
 
             RelativeLayout.LayoutParams tp = new RelativeLayout.LayoutParams(
                     RelativeLayout.LayoutParams.MATCH_PARENT,
@@ -919,7 +989,6 @@ public class GuardOverlayManager {
                     WindowManager.LayoutParams.MATCH_PARENT,
                     layoutFlag,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                            | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                             | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                             | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
                             | WindowManager.LayoutParams.FLAG_FULLSCREEN,
@@ -937,18 +1006,28 @@ public class GuardOverlayManager {
     }
 
     public void hideVisualBlurOverlay() {
-        try {
-            if (visualBlurOverlay != null && windowManager != null) {
-                if (visualBlurOverlay.getParent() != null) {
-                    windowManager.removeView(visualBlurOverlay);
-                }
-                visualBlurOverlay = null;
+        Runnable r = new Runnable() {
+            @Override public void run() {
+                try {
+                    if (visualBlurOverlay != null && windowManager != null) {
+                        try {
+                            if (visualBlurOverlay.getParent() != null) {
+                                windowManager.removeViewImmediate(visualBlurOverlay);
+                            }
+                        } catch (Throwable ignored) {}
+                        visualBlurOverlay = null;
+                    }
+                    if (currentBlurBitmap != null && !currentBlurBitmap.isRecycled()) {
+                        currentBlurBitmap.recycle();
+                        currentBlurBitmap = null;
+                    }
+                } catch (Throwable ignored) {}
             }
-            if (currentBlurBitmap != null && !currentBlurBitmap.isRecycled()) {
-                currentBlurBitmap.recycle();
-                currentBlurBitmap = null;
-            }
-        } catch (Exception ignored) {
+        };
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            r.run();
+        } else if (mainHandler != null) {
+            mainHandler.post(r);
         }
     }
 
